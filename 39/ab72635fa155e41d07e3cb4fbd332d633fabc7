@@ -1,0 +1,255 @@
+CITATION.cff
+  s_67ff3205ba3cc7::t_e5ad36468cd6be 1-31
+docs/Using-SageMath.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-558,562,564-567
+  s_67ff3205ba3cc7::t_d6c073c6498f64 559-561,563,568
+MAINTENANCE.md
+  s_67ff3205ba3cc7::t_a09df4b3032053 40-41
+  s_67ff3205ba3cc7::t_8de1dcab397756 1-39,42-45,47-65
+  s_67ff3205ba3cc7::t_566ddec3820136 46
+docs/Bundle-E.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-201
+docs/Layers-0-and-1.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-143
+docs/Installation.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-112,114
+  s_67ff3205ba3cc7::t_0edb1dd5c99cdf 113,115-116
+docs/Python-basics.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-319
+docs/Using-an-editor.md
+  s_67ff3205ba3cc7::t_d6c073c6498f64 26
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-25,27-179
+.vscode/settings.json
+  s_67ff3205ba3cc7::t_0edb1dd5c99cdf 1-5
+README.md
+  s_67ff3205ba3cc7::t_c3b9c53244671c 1-105,107,109-161
+  s_67ff3205ba3cc7::t_eec4e60e87fd06 108
+  s_67ff3205ba3cc7::t_dc60528fe08a59 106
+docs/Architecture.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-15,18-141
+  s_67ff3205ba3cc7::t_0edb1dd5c99cdf 16-17
+CONTRIBUTING.md
+  s_67ff3205ba3cc7::t_c0b2d82031660b 1-9,13-30
+  s_67ff3205ba3cc7::t_566ddec3820136 10-12
+docs/Layer-2.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-188
+requirements.txt
+  s_67ff3205ba3cc7::t_c444794e7827e4 1-2
+docs/Glossary.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-87,89-90
+  s_67ff3205ba3cc7::t_0edb1dd5c99cdf 88
+docs/Kahler-case.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-62
+docs/Universal-formulas.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-297
+docs/General-formulas.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-7,9-11,13-15,17-67,69-132
+  s_67ff3205ba3cc7::t_d6c073c6498f64 8,12,68
+  s_67ff3205ba3cc7::t_2a4ba91651ba24 16
+AGENTS.md
+  s_67ff3205ba3cc7::t_eec4e60e87fd06 28
+  s_67ff3205ba3cc7::t_cf91559c325e84 1-27,29-57
+docs/Conventions-and-limitations.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-87
+references/README.md
+  s_67ff3205ba3cc7::t_c444794e7827e4 1-36
+docs/README.md
+  s_67ff3205ba3cc7::t_d6c073c6498f64 75,79
+  s_67ff3205ba3cc7::t_566ddec3820136 62
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-61,63-74,76-78,80-124
+docs/Mathematics.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-328
+CLAUDE.md
+  s_67ff3205ba3cc7::t_4104432752bf26 1-10
+tests/tests_english_api.py
+  s_67ff3205ba3cc7::t_2a4ba91651ba24 1-108
+.gitignore
+  s_67ff3205ba3cc7::t_28030bd47934bb 1-16
+docs/Examples.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-429
+docs/Toeplitz.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-206
+LICENSE
+  s_67ff3205ba3cc7::t_1906810a40bb64 1-674
+docs/Computing-bk.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-199
+docs/Barron-examples.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-172
+  s_67ff3205ba3cc7::t_d6c073c6498f64 173
+pyproject.toml
+  s_67ff3205ba3cc7::t_c444794e7827e4 1-46
+docs/Tests.md
+  s_67ff3205ba3cc7::t_689727bf877cf0 1-104
+exemples/exemple_cp3.ipynb
+  s_67ff3205ba3cc7::t_2a4ba91651ba24 1-1633
+.github/workflows/tests.yml
+  s_a4af3a610af199::t_ffbebdff51826e 1-34
+exemples/barron.ipynb
+  s_b07ef6f48d460b::t_3cdbc40890d90b 1-368
+exemples/barron.py
+  s_3c1433c787e2b7::t_ec70e87ff347d6 1-77
+exemples/dimension_n.ipynb
+  s_b07ef6f48d460b::t_12b76f99a2b270 1-711
+exemples/dimension_n_exemples.ipynb
+  s_b07ef6f48d460b::t_90ba3e5b250ba1 1-1046
+exemples/exemple.ipynb
+  s_b07ef6f48d460b::t_bc8373f27b66f2 1-329
+exemples/exemple.py
+  s_3c1433c787e2b7::t_eb219068c8ad36 1-121
+exemples/exemple_difficile.ipynb
+  s_b07ef6f48d460b::t_bd0bef1f037e53 1-481
+exemples/exemple_difficile.sage
+  s_a4af3a610af199::t_c4019485191e8a 1-124
+exemples/exemple_sage.ipynb
+  s_b07ef6f48d460b::t_baca442c6d77c4 1-672
+exemples/exemple_sage.sage
+  s_3c1433c787e2b7::t_7414c5619af970 1-49
+kernelcalculus/__init__.py
+  s_d4da899308751d::t_267ced6666f77d 1-65
+kernelcalculus/affichage.py
+  s_ab125b5e4c365d::t_a8c1ddbeb7ee54 1-53
+kernelcalculus/developpement.py
+  s_b07ef6f48d460b::t_94dda8ae09e481 1-305
+kernelcalculus/dimension_n.py
+  s_b07ef6f48d460b::t_cb0aaf45545bfb 1-1350
+kernelcalculus/english.py
+  s_b07ef6f48d460b::t_46ba45aff2e353 1-219
+kernelcalculus/evaluation.py
+  s_b07ef6f48d460b::t_200aef1fd13640 1-397
+kernelcalculus/fibre.py
+  s_ab125b5e4c365d::t_4b2063078b81f7 1-281
+kernelcalculus/formel.py
+  s_a4af3a610af199::t_697b0cd38dcb24 1-96
+kernelcalculus/geometrie.py
+  s_ab125b5e4c365d::t_d0a77d27d906d4 1-479
+kernelcalculus/invariants_dim1.py
+  s_ab125b5e4c365d::t_e9accbf7b84a07 1-182
+kernelcalculus/kahler.py
+  s_ab125b5e4c365d::t_12e922adaeecfc 1-44
+kernelcalculus/matrices.py
+  s_ab125b5e4c365d::t_fd92911cf95db6 1-228
+kernelcalculus/noyau.py
+  s_ab125b5e4c365d::t_5c0409ad9a5d6b 1-652
+kernelcalculus/operateurs.py
+  s_a4af3a610af199::t_11bbfc77adf82c 1-189
+kernelcalculus/recurrence.py
+  s_ab125b5e4c365d::t_419a3ce3bb4c83 1-315
+kernelcalculus/sagemath.py
+  s_d4da899308751d::t_c6a856bd1dc3fe 1-1437
+kernelcalculus/symboles.py
+  s_a4af3a610af199::t_6d5468d5cde6ef 1-81
+kernelcalculus/toeplitz.py
+  s_ab125b5e4c365d::t_b01ee83b615366 1-219
+tests/BATTERIE_DE_TESTS.md
+  s_b07ef6f48d460b::t_49c1ab493bfb67 1-256
+tests/_verification.py
+  s_01899e44c7e6ff::t_41639ef4e9d5d9 1-46
+tests/tests_barron.py
+  s_aafef8208586ae::t_cd21594db3359c 1-204
+tests/tests_bk.py
+  s_aafef8208586ae::t_cb0526aa1e2196 1-172
+tests/tests_couche1.py
+  s_5120ee07e18b72::t_a0f850b314376e 1-145
+tests/tests_couche2.py
+  s_5120ee07e18b72::t_31eeb62d6d86df 1-102
+tests/tests_cp1_torique.py
+  s_aafef8208586ae::t_8613487117fc9c 1-86
+tests/tests_cp2_torique.py
+  s_5120ee07e18b72::t_9997317ac0116f 1-306
+tests/tests_dimension_n.py
+  s_b07ef6f48d460b::t_e5ce345917606c 1-619
+tests/tests_fibre.py
+  s_aafef8208586ae::t_61c892c300522e 1-198
+tests/tests_formel.py
+  s_aafef8208586ae::t_bb109eaea2efbb 1-78
+tests/tests_lu.py
+  s_5120ee07e18b72::t_56b2a6b31c3f83 1-196
+tests/tests_mutualisation.py
+  s_aafef8208586ae::t_cdbb90f97fdcfc 1-65
+tests/tests_numerique_b3_b4.py
+  s_aafef8208586ae::t_6265b1b247c576 1-123
+tests/tests_sage.py
+  s_b07ef6f48d460b::t_49310825bae4b2 1-297
+tests/tests_toeplitz.py
+  s_b07ef6f48d460b::t_3a3b6190a5e667 1-445
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "39ab72635fa155e41d07e3cb4fbd332d633fabc7",
+  "prompts": {},
+  "sessions": {
+    "s_01899e44c7e6ff": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a72601620cd7b1073",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_3c1433c787e2b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a46d6ff2d28688589",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_5120ee07e18b72": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-aed4f83371ab884b5",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_67ff3205ba3cc7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4db2c7c2-eb0d-4a87-8ab2-d205b4a73027",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_a4af3a610af199": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "46cbcedb-2e1f-44c0-859d-19cc2d234acb",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_aafef8208586ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a442048a201941814",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_ab125b5e4c365d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-ae1d093e393e48f53",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_b07ef6f48d460b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2aeedafd-bf41-46ce-9fe5-5f5e379c0637",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    },
+    "s_d4da899308751d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "227fe60d-cb2c-4439-a085-5690fed15e1e",
+        "model": "unknown"
+      },
+      "human_author": "Razvan Apredoaei <92303924+seldon39@users.noreply.github.com>"
+    }
+  }
+}
