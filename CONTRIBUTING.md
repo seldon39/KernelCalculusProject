@@ -21,6 +21,9 @@ expected (with its source), your Python / SageMath / python-flint versions.
 
 ## Changing the code
 
+Changes are proposed as pull requests (from a fork of the repository); the maintainer reviews them and decides
+whether to merge them. Nothing is merged into `main` without the maintainer's approval.
+
 1. Install in editable mode (`pip install -e ".[tout]"`, see [README.md](README.md)).
 2. Follow the rules of [AGENTS.md](AGENTS.md): exact arithmetic, English aliases for public names, independent
    tests, documentation updated with the code.
