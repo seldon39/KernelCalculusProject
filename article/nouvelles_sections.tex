@@ -1,0 +1,587 @@
+\documentclass[11pt,a4paper]{article}
+% Proposed new material for kernelcalculus_article.tex (separate file, to be integrated by the author).
+% Same preamble and macros as the article, plus pseudocode and table packages.  Compile with pdflatex (twice).
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+\allowdisplaybreaks
+
+\newtheorem{theorem}{Theorem}[subsection]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\Q}{\mathbb Q}
+\newcommand{\CP}{\mathbb{CP}}
+\newcommand{\Lc}{\mathcal L}
+\newcommand{\Oc}{\mathcal O}
+\newcommand{\K}{\mathcal K}
+\newcommand{\zb}{\bar z}
+\newcommand{\wb}{\bar w}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\src}[1]{\par\smallskip{\small\sloppy\noindent\textit{Source:} #1\par}}
+\newcommand{\rmax}{r_{\max}}
+\newcommand{\Id}{\mathrm{Id}}
+\newcommand{\mult}{\mathrm{mult}}
+\newcommand{\NF}{\textsc{NF}}
+\newcommand{\Expand}{\textsc{Expand}}
+\algnewcommand{\LineComment}[1]{\State\(\triangleright\) \emph{#1}}
+\renewcommand{\thesection}{N\arabic{section}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{\textbf{Proposed new sections for the article on \code{kernelcalculus}}\\[1mm]
+\large Objects and data structures, the algorithm in exact form, status of the steps}
+\author{Rédaction : Claude (Anthropic), sur consignes}
+\date{Draft, 21 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{How to read and integrate this file}
+
+This file is a draft for the author. Its sections are numbered N1--N4 to distinguish them from the sections of the
+article; ``Section 3.4'' always means the article.
+\begin{enumerate}[nosep]
+\item \textbf{Section~\ref{sec:data}, Objects and data structures}: what the program stores and manipulates.
+  Proposed place: a new section between Section~3 (Algorithms) and Section~4 (Implementation) of the article.
+  It can replace the paragraphs \emph{Exact arithmetic} and \emph{Input and output} of Section~4, keeping their
+  sentences on the FLINT/SymPy benchmark, on recentring the potential to obtain $b_k$ at another point, and on universal
+  polynomials (they have no counterpart here).
+\item \textbf{Section~\ref{sec:exact}, The algorithm in exact form}: pseudocode, costs, run-time checks and the
+  correspondence with the code. Proposed place: right after Section~\ref{sec:data}. It can replace the paragraph
+  \emph{Layers} of Section~4, keeping its sentence on testing layers 0--2 on exactly solvable perturbations.
+\item \textbf{Section~\ref{sec:status}, Status of the steps}: what is published, proved in the article, only sketched,
+  or only tested. Proposed place: at the start of Section~5 (Validation).
+\item \textbf{Section~\ref{sec:diff}, Differences between the current article and the code}, with proposed
+  corrections. This section is for the author only and is not meant to be copied into the article.
+\end{enumerate}
+\textbf{Conventions.} Notation, the equation numbers (1)--(9) of the article, the references (4.1.x) to \cite{MM07}, and
+the labels Proposition~3.1 (normal form), Lemma~3.2 (Wick formula), Proposition~3.3 (recursion) and Proposition~3.4
+(holomorphic form of the rescaled operator) are those of the current article; the objects $x_0$, $Z=(z_1,\dots,z_n)$,
+$w=z'$, $b_j$, $b_j^+$, $\Lc$, $P$, $P^\perp$, $\Oc_r$, $F_r=J_rP$ and $H$ are defined there (Sections 2--3). Each definition
+and statement carries a line \emph{Source}, to be removed or kept when integrating. Function names are those of the
+package, version 0.2.0 (\url{https://github.com/seldon39/KernelCalculusProject}); internal names are French, and the
+English alias, when one exists, is given in parentheses. Indices start at $1$ in the text and at $0$ in the code.
+Renamings with respect to the article, to avoid collisions (Section~\ref{sec:diff}, item~\ref{it:coll}):
+$\sigma=\pi^{-1/2}$ (the article writes $s$), $\zeta=\sqrt\pi\,z$ (the article writes $u$), $Y=H-\Id$ (the code calls it
+$E$, which would clash with the bundle $E$), and $\theta_i,\eta_j$ for the derivatives of $\psi_t\pm\ell$. The highest
+order computed is written $\rmax$, and $\Id$ is an identity matrix.
+
+%======================================================================
+\section{Objects and data structures}\label{sec:data}
+%======================================================================
+
+This section describes the objects of the program as data, for a reader who knows computer algebra but not
+Bergman kernels. Everything is exact: there are no floating-point numbers.
+
+\subsection{Polynomials}
+
+\begin{definition}[User's variables]\label{def:ring}
+Let $n\ge1$ be the complex dimension and let $c_1,\dots,c_{n_c}$ be the user's parameters (symbols). The data given by
+the user, and the results returned, are multivariate polynomials with rational coefficients in the variables
+\[
+z_1,\dots,z_n,\ \zb_1,\dots,\zb_n,\ w_1,\dots,w_n,\ \wb_1,\dots,\wb_n,\ \pi,\ \pi^{-1},\ t,\ c_1,\dots,c_{n_c},
+\]
+taken in this order, with the lexicographic monomial order. The variables $z,\zb,w,\wb$ are \emph{independent} symbols:
+$\zb_j$ is not computed from $z_j$. The symbol $\pi^{-1}$ is a separate variable (printed \code{ipi}), and $t$ is the
+expansion parameter $t=p^{-1/2}$. A polynomial is a FLINT object \code{fmpq\_mpoly}, through \code{python-flint}.
+\end{definition}
+\src{\code{noyau.py}, class \code{Modele} (\code{Model}); \code{geometrie.py}, function \code{modele\_kahler}
+(\code{kahler\_model}), which adds $t$ as first parameter.}
+
+\begin{remark}[Relations]\label{rem:relations}
+The relation $\pi\cdot\pi^{-1}=1$ is not built into the ring. It is imposed by a normalization (\code{Modele.normaliser})
+that removes, in each monomial, the common power of $\pi$ and $\pi^{-1}$. Complex coefficients are possible in two
+ways: a parameter $\sqrt{-1}$ (named \code{I} in the program), whose square is reduced to $-1$ reduced by the same normalization, or
+pairs of parameters declared complex conjugate.
+\end{remark}
+\src{\code{noyau.py}, \code{Modele.normaliser} and \code{Modele.conj\_coefficients}.}
+
+\begin{definition}[Internal model without $\pi$]\label{def:internal}
+The computation does not take place in the variables of Definition~\ref{def:ring}. Set $\sigma=\pi^{-1/2}$ and rescale the
+coordinates by $z=\sigma\zeta$, that is $\zeta=\sqrt\pi\,z$, and likewise $\xi=\sqrt\pi\,w$ for the second variable. In the coordinates
+$\zeta$ the model (4) has $a_j=2$, a rational number. The internal ring has the variables
+\[
+\zeta_1,\dots,\zeta_n,\ \bar\zeta_1,\dots,\bar\zeta_n,\ \xi_1,\dots,\xi_n,\ \bar\xi_1,\dots,\bar\xi_n,\ t,\
+\sigma,\ \sigma^{-1},\ c_1,\dots,c_{n_c}
+\]
+(plus the parameter $\sqrt{-1}$ if needed; the slots of $\pi$ and $\pi^{-1}$ are kept but unused). The relation
+$\sigma\cdot\sigma^{-1}=1$ is declared, and normalized like $\pi\cdot\pi^{-1}=1$, only when the data needs negative powers
+of $\sigma$. A monomial $\tau\,\pi^{\epsilon_1}\pi^{-\epsilon_2}z^{\alpha}\zb^{\beta}$ ($\tau$ a rational number times parameters) of degree
+$d=|\alpha|+|\beta|$ becomes $\tau\,\sigma^{\,d-2\epsilon_1+2\epsilon_2}\zeta^{\alpha}\bar\zeta^{\beta}$. Conversely, at the end, a monomial
+$\tau\,\sigma^{\epsilon_3}\sigma^{-\epsilon_4}\zeta^{\alpha}\bar\zeta^{\beta}$ (and similarly with $\xi,\bar\xi$), of total degree $d$ in the
+coordinates, becomes $\tau\,\pi^{-(\epsilon_3-\epsilon_4-d)/2}z^{\alpha}\zb^{\beta}$; for a value at $x_0$, $d=0$. An odd $\epsilon_3-\epsilon_4-d$ is an error.
+\end{definition}
+\src{\code{geometrie.py}, functions \code{\_modele\_interne}, \code{\_traduire}, \code{\_depuis\_interne}.}
+
+\subsection{Kernels}
+
+All kernels of the computation are of the form ``polynomial times the Gaussian $P$'' of (5). The Gaussian itself is
+never stored. A kernel has two representations, and the algorithms switch between them.
+
+\begin{definition}[Polynomial representation]\label{def:polyrep}
+A kernel $J(z,\zb,w,\wb)\,P(Z,Z')$ is stored as the polynomial $J$. In Section~\ref{sec:exact} the same letter is used for a
+kernel and for its polynomial.
+\end{definition}
+\src{\code{noyau.py}, docstring of \code{developper}.}
+
+\begin{definition}[Normal-form representation]\label{def:nfrep}
+By Proposition~3.1 every kernel $JP$ can be written uniquely as $\sum_{\alpha\in\N^n}b^\alpha(G_\alpha P)$ with $G_\alpha$ a
+polynomial \emph{without} $\zb$. The program stores it as a finite dictionary $\{\alpha\mapsto G_\alpha\}$ whose keys are the
+multi-indices with $G_\alpha\ne0$. The empty dictionary is the zero kernel, and $\{0\mapsto1\}$ is $P$. In
+Section~\ref{sec:exact}, normal forms are written with calligraphic letters.
+\end{definition}
+\src{Proposition~3.1 of the article (existence: \cite[Lemma~7.1.1]{MM07}); \code{noyau.py}, docstring of the module.}
+
+The normal form makes the two operators of perturbation theory easy to compute ((8) of the article): $P\circ$ keeps the
+key $\alpha=0$, and $\Lc^{-1}P^\perp$ drops it and divides each $G_\alpha$ by $2\langle\alpha,a\rangle$. The polynomial
+representation is the one used to compose kernels and to take adjoints.
+
+\subsection{Operators}
+
+\begin{definition}[Operators as words]\label{def:words}
+A differential operator with polynomial coefficients is stored as a finite sum $\sum_{\mathsf v}\gamma_{\mathsf v}\,\mathsf v$, where $\mathsf v$ is a \emph{word} on the alphabet
+\[
+z_i,\quad \zb_i,\quad b_i,\quad b_i^+\quad(1\le i\le n),\qquad \mult_{\alpha,\beta}=\text{multiplication by }z^\alpha\zb^\beta ,
+\]
+read from right to left as a composition, and $\gamma_{\mathsf v}$ is a polynomial that does not depend on $z,\zb$. When two
+operators are multiplied, words are only concatenated (in the bundle case, two adjacent letters $\mult$ are also
+merged); the commutation rules are used only when a word acts on a kernel (Algorithm~\ref{alg:elem}).
+\end{definition}
+\src{\code{operateurs.py}, class \code{Operateur} (\code{Operator}); \code{fibre.py}, \code{\_concatener}.}
+
+\subsection{Truncated series in \texorpdfstring{$t$}{t}}
+
+A formal series $\sum_{r\le\rmax}t^rX_r$ is stored as a single polynomial in which $t$ is an ordinary variable; every
+product is followed by the removal of the monomials of $t$-degree $>\rmax$ (function \code{tronquer} of
+\code{geometrie}). Rescaling $F(Z)\mapsto F(tZ)$ multiplies a monomial of degree $d$ in $(z,\zb)$ by $t^d$.
+
+\subsection{Input and output}\label{sec:io}
+
+\paragraph{Input.} A Kähler metric near $x_0$ is given by the Taylor polynomial of $\psi$ in (2): a polynomial in
+$z,\zb$ whose coefficients are rational numbers, powers of $\pi$, or user parameters. For $b_k$ only the terms of degree
+$\le 2k+2$ are used. Optional data: a Hermitian matrix $H_E$ of polynomials with $H_E(0)=\Id$ (auxiliary bundle of rank
+$q$), and symbols $f,g$ given by their Taylor polynomials, scalar or $q\times q$. The program checks the input: exact
+numbers only (floats are refused); $\psi$ real and without terms of degree $\le2$ other than pluriharmonic ones (terms
+without $z$ or without $\zb$, which are dropped); no data containing $w$, $\wb$ or $t$; reserved and duplicated names of
+parameters; orders that are integers $\ge0$; square matrices of size $q$; $H_E$ Hermitian with $H_E(0)=\Id$.
+
+\paragraph{Output.} The exact values at $x_0$ of $b_k$, $b_{k,f}$ and $b_{k,f,g}$, polynomials in $\pi$, $\pi^{-1}$ and the
+parameters ($q\times q$ matrices of them if $E$ has rank $q$), where
+\[
+T_{f,p}(x,x)=\sum_kb_{k,f}(x)\,p^{n-k},\qquad (T_{f,p}T_{g,p})(x,x)=\sum_kb_{k,f,g}(x)\,p^{n-k}\qquad(p\to\infty);
+\]
+the Taylor polynomial of $C_k(f,g)$ at $x_0$; the polynomials $J_r$ and $Q_r(f)$ of the near-diagonal expansions.
+
+\begin{example}[Input and output on $\CP^1$]
+For $\varphi=\log(1+\pi|z|^2)$ and $k=1$, the input is $\psi=-\frac{\pi^2}2(z\zb)^2+\frac{\pi^3}3(z\zb)^3-\cdots$, and the output
+is the rational number $b_1=1$. The internal model receives $-\frac12(\zeta\bar\zeta)^2+\frac13(\zeta\bar\zeta)^3-\cdots$: by
+Definition~\ref{def:internal} the exponent of $\sigma$ is $4-4=0$ and $6-6=0$, as expected since
+$\log(1+\pi|z|^2)=\log(1+|\zeta|^2)$. For $k=1$ only the term of degree $4=2k+2$ is used; the next one enters from $k=2$ on.
+A term without $\pi$, such as $c_1(z\zb)^3$, would receive $\sigma^6$.
+\end{example}
+\src{direct computation (Definition~\ref{def:internal}); the value $b_1=1$ is Example~1.1 of the article.}
+
+\subsection{Auxiliary bundle}
+
+When $E$ has rank $q$, every scalar object above becomes a $q\times q$ matrix of such objects: kernels are matrices of
+polynomials or of normal forms, and the coefficients $\gamma_{\mathsf v}$ of an operator are constant matrices multiplying on the
+left. The algorithms are unchanged, provided the order of products is respected (\code{matrices.py}).
+
+%======================================================================
+\section{The algorithm in exact form}\label{sec:exact}
+%======================================================================
+
+The algorithms below follow the code. Notation: $a=(a_1,\dots,a_n)$ are the parameters of the model (4), that is, the
+eigenvalues of the curvature at $x_0$ ($a_j=2\pi$, and $a_j=2$ in the internal model); $\Lc$ has the eigenvalues
+$2\langle\alpha,a\rangle$, $\alpha\in\N^n$. $e_i$ is the $i$-th unit multi-index. A kernel and its polynomial share a letter
+(Definition~\ref{def:polyrep}); the calligraphic letters $\mathcal M,\mathcal R,\mathcal B,\mathcal X,\mathcal W_r$ are normal forms
+(Definition~\ref{def:nfrep}), while $\Lc$, $\Oc_r$ and $\K[\cdot,\cdot]$ keep their meaning from the article.
+Algorithms~\ref{alg:Or}--\ref{alg:toep} run in the internal model, whose coordinates $\zeta,\xi$ (Definition~\ref{def:internal})
+are written $z,w$ there.
+
+\subsection{Layer 0: elementary actions on normal forms}
+
+\begin{algorithm}[H]
+\caption{Elementary actions on a normal form $\mathcal M=\{\alpha\mapsto G_\alpha\}$}\label{alg:elem}
+\begin{algorithmic}[1]
+\LineComment{each action starts from $\mathcal R=\{\}$ and, for each entry $(\alpha,G_\alpha)$ of $\mathcal M$, adds the listed terms to $\mathcal R$}
+\State $b_i$: \quad $\mathcal R[\alpha+e_i]\mathrel{+}=G_\alpha$
+\State $b_i^+$: \quad if $\alpha_i\ge1$: $\mathcal R[\alpha-e_i]\mathrel{+}=2a_i\alpha_iG_\alpha$
+\State $z_i$: \quad $\mathcal R[\alpha]\mathrel{+}=z_iG_\alpha$; \ if $\alpha_i\ge1$: $\mathcal R[\alpha-e_i]\mathrel{+}=2\alpha_iG_\alpha$
+\State $\zb_i$: \quad $\mathcal R[\alpha+e_i]\mathrel{+}=\frac1{a_i}G_\alpha$; \ $\mathcal R[\alpha]\mathrel{+}=\frac2{a_i}\partial_{z_i}G_\alpha+\wb_iG_\alpha$
+\State $\mult_{\alpha',\beta'}$: \quad apply $z_i$ $\alpha'_i$ times and $\zb_i$ $\beta'_i$ times, for $i=1,\dots,n$
+\end{algorithmic}
+\end{algorithm}
+\src{\code{noyau.py}: \code{appliquer\_b} (\code{apply\_b}), \code{appliquer\_bplus} (\code{apply\_bplus}), \code{multiplier\_z}
+(\code{multiply\_z}), \code{multiplier\_zb} (\code{multiply\_zb}), \code{multiplier\_monome} (\code{multiply\_monomial}). Rules of Sections~2.2 and~3.1 of the article (the second and third follow from $b_i^+P=0$, $[g,b_j^+]=-2\partial_{\zb_j}g$ and $[g,b_j]=2\partial_{z_j}g$): $[b_i,b_j^+]=-2a_i\delta_{ij}$, $b_i^+(GP)=0$ for $G$ without $\zb$,
+$z_ib_i^m=b_i^mz_i+2mb_i^{m-1}$, and $\zb_iGP=\frac1{a_i}b_i(GP)+(\frac2{a_i}\partial_{z_i}G+\wb_iG)P$.}
+
+Each action costs one pass over the dictionary; the multiplication by $\zb_i$ also costs one derivative per entry. Every
+addition goes through the normalization of Remark~\ref{rem:relations}, and entries that become zero are removed.
+
+\begin{algorithm}[H]
+\caption{Changes of representation}\label{alg:nf}
+\begin{algorithmic}[1]
+\Function{NF}{$J$} \Comment{$JP\mapsto\{\alpha\mapsto G_\alpha\}$}
+  \State group the monomials of $J$ by their exponent $\beta\in\N^n$ in $\zb$: $J=\sum_\beta J_\beta(z,w,\wb)\,\zb^\beta$
+  \State $\mathcal R\gets\{\}$
+  \For{each $\beta$}
+    \State $\mathcal R_\beta\gets\{0\mapsto J_\beta\}$; apply $\zb_i$ (Algorithm~\ref{alg:elem}) $\beta_i$ times, for $i=1,\dots,n$
+    \State $\mathcal R\gets\mathcal R+\mathcal R_\beta$
+  \EndFor
+  \State \Return $\mathcal R$
+\EndFunction
+\Function{Expand}{$\mathcal M$} \Comment{$\{\alpha\mapsto G_\alpha\}\mapsto J$ with $\sum_\alpha b^\alpha(G_\alpha P)=JP$}
+  \State $J\gets0$
+  \For{each entry $(\alpha,G_\alpha)$ of $\mathcal M$}
+    \State $\chi\gets G_\alpha$; for $i=1,\dots,n$, repeat $\alpha_i$ times: $\chi\gets-2\partial_{z_i}\chi+a_i(\zb_i-\wb_i)\chi$
+    \State $J\gets J+\chi$
+  \EndFor
+  \State \Return $J$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\src{\code{noyau.py}: \code{forme\_normale} (\code{normal\_form}), \code{developper} (\code{expand}). Proposition~3.1 of the
+article; the formula of \Expand{} is $b_i(\chi P)=\big(-2\partial_{z_i}\chi+a_i(\zb_i-\wb_i)\chi\big)P$, a direct computation from
+(4)--(5) (it gives $b_iP=a_i(\zb_i-\wb_i)P$, cf.\ \cite[(4.1.108)]{MM07}).}
+
+\subsection{Layer 1: \texorpdfstring{$P$}{P}, \texorpdfstring{$\Lc^{-1}P^\perp$}{L-1Pperp}, adjoint, composition}
+
+\begin{algorithm}[H]
+\caption{The operations of layer~1}\label{alg:layer1}
+\begin{algorithmic}[1]
+\State $P\circ\mathcal M$: \quad keep the entry $\alpha=0$
+\State $\Lc^{-1}P^\perp\mathcal M$: \quad $\{\alpha\mapsto G_\alpha/(2\langle\alpha,a\rangle):\ \alpha\ne0\}$
+\State $J^*$ (adjoint of $JP$): \quad $z^{\alpha}\zb^{\beta}w^{\mu}\wb^{\nu}\mapsto z^{\nu}\zb^{\mu}w^{\beta}\wb^{\alpha}$, coefficients conjugated
+\Function{Centre}{$\alpha,\beta$} \Comment{the polynomial of $P\circ(z^\alpha\zb^\beta P)$; memoized}
+  \State \Return $\prod_{i=1}^n\sum_{k=0}^{\min(\alpha_i,\beta_i)}\binom{\alpha_i}k\binom{\beta_i}k\,k!\,s_i^k\,z_i^{\alpha_i-k}\wb_i^{\beta_i-k}$, \quad $s_i=2/a_i$
+\EndFunction
+\Function{Compose}{$F,G$} \Comment{$\K[F,G]$, with $(FP)\circ(GP)=\K[F,G]\,P$}
+  \State write $F=\sum_{\mu,\nu}F^{\mu\nu}(z,\zb)\,w^\mu\wb^\nu$ and $G=\sum_{\mu',\nu'}z^{\mu'}\zb^{\nu'}G^{\mu'\nu'}(w,\wb)$
+  \State \Return $\sum_{\mu,\nu}F^{\mu\nu}\cdot\sum_{\mu',\nu'}\textsc{Centre}(\mu+\mu',\nu+\nu')\cdot G^{\mu'\nu'}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\src{\code{noyau.py}: \code{projection\_PN}, \code{inverse\_L\_perp}, \code{adjoint\_poly}, \code{\_centre}, \code{composer}
+(\code{compose}). (8), Lemma~3.2 and Section~3.2 of the article; \cite[(7.1.4), (7.1.6)]{MM07}.}
+
+In \textsc{Compose}, $F^{\mu\nu}$ depends on the first variable, the centre on $(z,\wb)$ and $G^{\mu'\nu'}$ on the
+second variable. Grouping the monomials makes one FLINT multiplication per pair of groups instead of one per pair of
+monomials, and the centres are cached per pair of exponents for the whole computation.
+
+\begin{algorithm}[H]
+\caption{Applying an operator to a normal form}\label{alg:apply}
+\begin{algorithmic}[1]
+\Function{Apply}{$\sum_{\mathsf v}\gamma_{\mathsf v}\,\mathsf v,\ \mathcal M$}
+  \State $\mathcal R\gets\{\}$
+  \For{each word $\mathsf v=\mathsf x_1\mathsf x_2\cdots\mathsf x_L$, with coefficient $\gamma_{\mathsf v}$}
+    \State $\mathcal M'\gets\mathcal M$; \textbf{for} $j=L,L-1,\dots,1$: $\mathcal M'\gets\mathsf x_j\,\mathcal M'$ (Algorithm~\ref{alg:elem}); stop if $\mathcal M'=\{\}$
+    \State $\mathcal R\gets\mathcal R+\gamma_{\mathsf v}\,\mathcal M'$
+  \EndFor
+  \State \Return $\mathcal R$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\src{\code{operateurs.py}, \code{appliquer} (\code{apply}); Definition~\ref{def:words}; Section~3.1 of the article.}
+
+\subsection{Layer 2: the formal spectral projector}
+
+Recall Proposition~3.3: $W=\sum_rt^rW_r$ spans an invariant subspace of $\Lc_t$ ($\Lc_tW=W\Lambda$, $\Lambda=\sum_rt^r\Lambda_r$),
+$N=W^*W$, $S=N^{-1}$ on $\operatorname{Im}P$, and $F_r=\sum_{i_1+i_2+i_3=r}W_{i_1}S_{i_2}W^*_{i_3}$.
+
+\begin{algorithm}[H]
+\caption{All the $J_r$, $r\le\rmax$}\label{alg:rec}
+\begin{algorithmic}[1]
+\Require order $\rmax$; formally self-adjoint operators $\Oc_1,\dots,\Oc_{\rmax}$ (Definition~\ref{def:words}; absent ones are zero)
+\Ensure polynomials $J_0,\dots,J_{\rmax}$ with $F_r=J_rP$
+\LineComment{1. Invariant subspace; $W_r$ kept in both representations, $\Lambda_r$ as a polynomial}
+\State $\mathcal W_0\gets\{0\mapsto1\}$, \ $W_0\gets1$ \Comment{$W_0=P$}
+\For{$r=1,\dots,\rmax$}
+  \State $\mathcal B\gets\sum_{j=1}^{r}\textsc{Apply}(\Oc_j,\mathcal W_{r-j})$ \Comment{normal form of $\sum_j\Oc_jW_{r-j}$}
+  \State $\Lambda_r\gets$ entry $\alpha=0$ of $\mathcal B$ \Comment{$\Lambda_r=P\sum_j\Oc_jW_{r-j}$}
+  \State $\mathcal X\gets\NF\big(\sum_{j=1}^{r-1}\textsc{Compose}(W_{r-j},\Lambda_j)\big)-\mathcal B$
+  \State $\mathcal W_r\gets\Lc^{-1}P^\perp\mathcal X$, \quad $W_r\gets\Expand(\mathcal W_r)$ \Comment{Algorithms~\ref{alg:nf}, \ref{alg:layer1}}
+\EndFor
+\LineComment{2. Gram series $N=W^*W$ and its inverse $S$ on $\operatorname{Im}P$}
+\State $W_i^*\gets$ adjoint polynomial of $W_i$, for $i=0,\dots,\rmax$ \Comment{Algorithm~\ref{alg:layer1}}
+\State $N_0\gets1$, \ $N_r\gets\sum_{i=0}^{r}\textsc{Compose}(W_i^*,W_{r-i})$ for $r\ge1$
+\State $S_0\gets1$, \ $S_r\gets-\sum_{j=1}^{r}\textsc{Compose}(N_j,S_{r-j})$ for $r\ge1$
+\LineComment{3. Projector $F=WSW^*$, regrouped}
+\State $\Theta_h\gets\sum_{i=0}^{h}\textsc{Compose}(W_i,S_{h-i})$ for $h=0,\dots,\rmax$
+\State $J_r\gets\sum_{h=0}^{r}\textsc{Compose}(\Theta_h,W^*_{r-h})$ for $r=0,\dots,\rmax$
+\State \Return $J_0,\dots,J_{\rmax}$
+\end{algorithmic}
+\end{algorithm}
+\src{\code{recurrence.py}, \code{calculer\_tous\_J} (\code{compute\_all\_J}). Proposition~3.3 of the article; the grouping
+through $\Theta_h$ is an identity of finite sums. As in Proposition~3.3, the first sum in the definition of $\mathcal X$ stops
+at $j=r-1$: the term $W_0\Lambda_r$ of $\Lc_tW=W\Lambda$ lies in $\operatorname{Im}P$, where $\Lc^{-1}P^\perp$ vanishes.}
+
+\paragraph{Cost.} Up to order $\rmax$, Algorithm~\ref{alg:rec} makes at most $\rmax(\rmax+1)/2$ calls to \textsc{Apply}
+and at most $(5\rmax^2+9\rmax+4)/2$ calls to \textsc{Compose}: $\rmax(\rmax-1)/2$ for the $\mathcal X$'s, $\rmax(\rmax+3)/2$ for
+the $N_r$, $\rmax(\rmax+1)/2$ for the $S_r$, and $(\rmax+1)(\rmax+2)/2$ each for the $\Theta_h$ and the $J_r$; terms with a
+zero factor are skipped. The number of operations is thus quadratic in $\rmax$; the size of the polynomials, not the
+number of operations, dominates the running time. For comparison, the expansion of (4.1.89)--(4.1.91) into words, also
+implemented (\code{calculer\_J\_mots}), has $2,8,34,150,678,3\,116$ words for $r=1,\dots,6$ when all the $\Oc_j$ are non-zero.
+\src{direct computation from the loop bounds of \code{recurrence.py}; the numbers of words were obtained by running the
+function \code{mots\_Fr} of the package.}
+
+\subsection{Layer 3: the rescaled operator of a potential}
+
+\begin{algorithm}[H]
+\caption{The operators $\Oc_1,\dots,\Oc_{\rmax}$ of a Kähler potential}\label{alg:Or}
+\begin{algorithmic}[1]
+\Require $\psi$ checked (Section~\ref{sec:io}) and translated into the internal model ($a_j=2$); order $\rmax$
+\State $\psi_t\gets\sum_dt^{d-2}\psi_d$ over $3\le d\le\rmax+2$, where $\psi_d$ is the homogeneous part of degree $d$ of $\psi$ without its pluriharmonic monomials
+\State $Y\gets\big(\tfrac2{a_1}\,\partial_{z_i}\partial_{\zb_j}\psi_t\big)_{i,j}$ \Comment{all $a_j$ are equal; $Y=H-\Id=O(t)$}
+\State $H^{-\top}\gets\sum_{m=0}^{\rmax}(-Y^{\top})^m$, \quad $\ell\gets\sum_{m=1}^{\rmax}\frac{(-1)^{m+1}}m\operatorname{tr}(Y^m)$ \Comment{all truncated at $t^{\rmax}$}
+\State $\theta_i\gets\partial_{z_i}(\psi_t+\ell)$, \quad $\eta_j\gets\partial_{\zb_j}(\psi_t-\ell)$
+\State expand $\sum_{i,j}(H^{-\top})_{ij}\,(b_i+\theta_i)(b_j^++\eta_j)$ into words: each monomial $\tau\,t^{r'}z^{\alpha}\zb^{\beta}$ of a coefficient becomes the letter $\mult_{\alpha,\beta}$ with the factor $\tau$; a word goes to $\Oc_r$, $r$ the sum of the $r'$ of its factors
+\State \Return $\Oc_1,\dots,\Oc_{\rmax}$ \Comment{the terms of order $t^0$ form $\Lc$}
+\end{algorithmic}
+\end{algorithm}
+\src{\code{geometrie.py}: \code{preparer\_potentiel}, \code{series\_kahler} (\code{kahler\_series}), \code{operateurs\_kahler}
+(\code{kahler\_operators}). Proposition~3.4 of the article and (9).}
+
+Line~3 costs $2\rmax$ products of $n\times n$ matrices of truncated series. Since $\psi_d$ only enters with $t^{d-2}$,
+$\Oc_r$ depends only on $\psi_3,\dots,\psi_{r+2}$.
+
+\begin{algorithm}[H]
+\caption{$b_k(x_0)$}\label{alg:bk}
+\begin{algorithmic}[1]
+\Function{Bergman}{$\psi,k$}
+  \If{$k=0$} \Return $1$ \EndIf
+  \State translate $\psi$ into the internal model (Definition~\ref{def:internal})
+  \State $\Oc_1,\dots,\Oc_{2k}\gets$ Algorithm~\ref{alg:Or} with $\rmax=2k$
+  \State $J_0,\dots,J_{2k}\gets$ Algorithm~\ref{alg:rec}
+  \State $v\gets J_{2k}(0,0)$ \Comment{keep the monomials free of $z,\zb,w,\wb$}
+  \State \Return $v$ translated back (Definition~\ref{def:internal}, $d=0$)
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\src{\code{geometrie.py}, \code{coefficient\_bergman\_kahler} (\code{kahler\_bergman\_coefficient}). (6) and Section~2.4 of the
+article, $b_k(x_0)=J_{2k}(0,0)\,P(0,0)$ with $P(0,0)=1$ in the coordinates $z$; the identification in holomorphic
+coordinates is only sketched (Section~\ref{sec:status}).}
+
+\begin{remark}\label{rem:P00}
+No factor $P(0,0)$ is applied in Algorithm~\ref{alg:bk}, and this is correct even though, in the internal model,
+$P(0,0)=\pi^{-n}$: the quantity computed is the ratio $F_{2k}(0,0)/P(0,0)=J_{2k}(0,0)$, which does not change under the
+linear change of coordinates $\zeta=\sqrt\pi z$ (both kernels acquire the same Jacobian factor), and in the coordinates $z$
+one has $P(0,0)=1$.
+\end{remark}
+\src{direct consequence of (5) and of the change of variables; a comment of \code{geometrie.py} says ``$P(0,0)=1$ in the
+internal model'', which is inaccurate (Section~\ref{sec:diff}).}
+
+The class \code{DeveloppementKahler} (\code{KahlerExpansion}) runs Algorithms~\ref{alg:Or} and~\ref{alg:rec} once for the
+largest order requested and keeps $J_0,\dots,J_{\rmax}$. A request for a higher order recomputes everything up to the new
+order; so does a symbol that needs $\sigma^{-1}$, since the internal model is then rebuilt.
+
+\subsection{Berezin--Toeplitz operators}
+
+\begin{algorithm}[H]
+\caption{Toeplitz kernels and the star product}\label{alg:toep}
+\begin{algorithmic}[1]
+\Require $J_0,\dots,J_{\rmax}$ (Algorithm~\ref{alg:rec}); $f_d$, $g_d$ ($d\le\rmax$): homogeneous parts of $f(tZ)=\sum_dt^df_d$ and $g(tZ)$, in the internal model (and in the frame $eA^{(t)}$ for a bundle)
+\Function{Q}{$f$} \Comment{near-diagonal kernels of $T_{f,p}$}
+  \State $\Xi_h\gets\sum_{d+i=h}f_dJ_i$ for $h\le\rmax$; \quad \Return $Q_r(f)=\sum_{i=0}^{r}\textsc{Compose}(J_i,\Xi_{r-i})$, $r\le\rmax$
+\EndFunction
+\Function{QQ}{$f,g$} \Comment{near-diagonal kernels of $T_{f,p}T_{g,p}$}
+  \State \Return $Q_r(f,g)=\sum_{i=0}^{r}\textsc{Compose}\big(Q_i(f),Q_{r-i}(g)\big)$, $r\le\rmax$
+\EndFunction
+\Function{InverseWick}{$\Phi$} \Comment{$\chi$ with $P\circ(\chi P)=\Phi P$}
+  \State \textbf{check} that $\Phi$ contains neither $\zb$ nor $w$ \Comment{else: error}
+  \State $\chi_0\gets\Phi$ with $\wb_i$ renamed $\zb_i$; \ \Return $\prod_i\exp(-s_i\partial_{z_i}\partial_{\zb_i})\,\chi_0$ \Comment{a finite sum}
+\EndFunction
+\Function{ProductJets}{$f,g$} \Comment{Taylor parts $(C_j)_m$, $2j+m\le\rmax$}
+  \State $(C_0)_m\gets(fg)_m$ for $m\le\rmax$; compute $Q_r(f,g)$ by \textsc{QQ}
+  \For{$r=0,\dots,\rmax$}
+    \State $\Phi\gets Q_r(f,g)-\sum\textsc{Compose}\big(J_{i_1},(C_j)_mJ_{i_2}\big)$ over the known $(C_j)_m$, $i_1+i_2+m+2j=r$
+    \State $\chi\gets\textsc{InverseWick}(\Phi)$
+    \State \textbf{check} that $\chi$ has only the degrees $r-2j$, $1\le j\le r/2$ \Comment{else: error}
+    \State $(C_j)_{r-2j}\gets$ homogeneous part of degree $r-2j$ of $\chi$, for $1\le j\le r/2$
+  \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+\src{\code{toeplitz.py}: \code{Q\_toeplitz}, \code{Q\_composition}, \code{inverse\_modele} (\code{inverse\_model}),
+\code{jets\_produit} (\code{product\_jets}). Section~3.6 of the article; \cite[(7.2.15)--(7.2.16)]{MM07}; inversion of
+Lemma~3.2.}
+
+The values are $b_{k,f}(x_0)=Q_{2k}(f)(0,0)$ and $b_{k,f,g}(x_0)=Q_{2k}(f,g)(0,0)$. In \textsc{ProductJets}, at order $r$ the
+only unknown terms are those with $i_1=i_2=0$, $m=r-2j$, $j\ge1$; their sum is $P\circ\big(\sum_{j\ge1}(C_j)_{r-2j}P\big)$,
+which is why \textsc{InverseWick} recovers them. The two checks follow from the off-diagonal identification, which is
+sketched (Section~\ref{sec:status}); a failure signals an error in the input, in the code, or in that identification.
+
+\subsection{Auxiliary bundle}
+
+With $E$ of rank $q$ and Gram matrix $H_E$ ($H_E(0)=\Id$), the program computes $A^{(t)}=H_E(tZ)^{-1/2}$ and its inverse by
+the binomial series in $H_E(tZ)-\Id=O(t)$, then the rescaled connection terms $U_i^{(t)}=-(\partial_{z_i}A^{(t)})(A^{(t)})^{-1}$ and
+$V_j^{(t)}=(A^{(t)})^{-1}\partial_{\zb_j}A^{(t)}$ (derivatives in $Z$, which give $tU_i(tZ)$ and $tV_j(tZ)$ as in Section~3.5 of the
+article), and expands $\sum_{i,j}(H^{-\top})_{ij}(b_i+\theta_i-2U_i^{(t)})(b_j^++\eta_j+2V_j^{(t)})$ with matrix coefficients.
+Algorithm~\ref{alg:rec} runs unchanged on matrices; the adjoint is the conjugate transpose, which is valid because the
+frame $eA^{(t)}$ is unitary. A symbol $f$ given in the holomorphic frame is first conjugated to
+$(A^{(t)})^{-1}f(tZ)A^{(t)}$, and the jets of $C_k$ are conjugated back by $A^{(t)}C_k(A^{(t)})^{-1}$.
+\src{\code{fibre.py}, \code{operateurs\_fibre}; \code{matrices.py}, \code{calculer\_tous\_J\_mat}; \code{developpement.py};
+Section~3.5 of the article.}
+
+\subsection{Run-time checks}
+
+Besides the input checks of Section~\ref{sec:io}, the program verifies during the computation:
+\begin{itemize}[nosep]
+\item in the bundle case, the coefficient of $t^0$ of the expanded operator is exactly $\sum_ib_ib_i^+\otimes\Id$;
+\item in \textsc{ProductJets}, the two checks of Algorithm~\ref{alg:toep};
+\item when translating back from the internal model, $\epsilon_3-\epsilon_4-d$ is even (Definition~\ref{def:internal}), and a value at $x_0$
+  no longer depends on $z$, $w$ or $t$.
+\end{itemize}
+\src{\code{fibre.py}, \code{toeplitz.py}, \code{geometrie.py}.}
+
+\subsection{Correspondence with the code}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{0.26\textwidth}cY@{}}
+\toprule
+Step & Alg. & Module: function (English alias) \\ \midrule
+Elementary actions & \ref{alg:elem} & \code{noyau}: \code{appliquer\_b}, \code{appliquer\_bplus}, \code{multiplier\_z}, \code{multiplier\_zb}, \code{multiplier\_monome} (\code{apply\_b}, \code{apply\_bplus}, \code{multiply\_z}, \code{multiply\_zb}, \code{multiply\_monomial}) \\
+Normal form, expansion & \ref{alg:nf} & \code{noyau}: \code{forme\_normale} (\code{normal\_form}), \code{developper} (\code{expand}) \\
+$P\circ$, $\Lc^{-1}P^\perp$, adjoint & \ref{alg:layer1} & \code{noyau}: \code{projection\_PN}, \code{inverse\_L\_perp}, \code{adjoint\_poly} \\
+Wick centre, composition & \ref{alg:layer1} & \code{noyau}: \code{\_centre}, \code{composer} (\code{compose}) \\
+Operators as words & \ref{alg:apply} & \code{operateurs}: \code{Operateur} (\code{Operator}), \code{appliquer} (\code{apply}) \\
+Recursion & \ref{alg:rec} & \code{recurrence}: \code{calculer\_tous\_J} (\code{compute\_all\_J}) \\
+Word expansion (control) & -- & \code{recurrence}: \code{calculer\_J\_mots} \\
+Rescaled operator & \ref{alg:Or} & \code{geometrie}: \code{series\_kahler} (\code{kahler\_series}), \code{operateurs\_kahler} (\code{kahler\_operators}) \\
+$b_k(x_0)$ & \ref{alg:bk} & \code{geometrie}: \code{coefficient\_bergman\_kahler} (\code{kahler\_bergman\_coefficient}); \code{developpement}: \code{DeveloppementKahler} (\code{KahlerExpansion}) \\
+Toeplitz, star product & \ref{alg:toep} & \code{toeplitz}: \code{Q\_toeplitz}, \code{Q\_composition}, \code{jets\_produit} (\code{product\_jets}), \code{inverse\_modele} (\code{inverse\_model}) \\
+Bundle $E$ & -- & \code{fibre}: \code{operateurs\_fibre}; \code{matrices}: \code{calculer\_tous\_J\_mat} \\
+\bottomrule
+\end{tabularx}
+\caption{Where each step is implemented (package \code{kernelcalculus}, version 0.2.0).}
+\end{table}
+
+%======================================================================
+\section{Status of the steps}\label{sec:status}
+%======================================================================
+
+The following table separates four kinds of justification: a statement \emph{published} in the literature; a
+\emph{proof written in the article or in the documentation} of the package (produced with the AI system; the author
+should state which ones he has checked, cf.\ Section~10 of the article); a \emph{sketch} only; and the \emph{tests} that
+compare the step with an independent computation.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}L{0.25\textwidth}L{0.28\textwidth}Y@{}}
+\toprule
+Step & Justification & Tests (files of \code{tests/}) \\ \midrule
+Normal form, existence & published: \cite[Lemma~7.1.1]{MM07} & round trip $\Expand\circ\NF$ on random polynomials (\code{tests\_couche1}) \\
+Normal form, uniqueness & proof in the article (Prop.~3.1) & idem \\
+Wick formula & proof indicated in the article (Lemma~3.2); full computation in the documentation & against $\NF$ then $P\circ$ (\code{tests\_couche1}); Gauss--Hermite quadrature of the composition, printed and read by eye \\
+Recursion (Prop.~3.3) & proof sketched in the article & equal to the word expansion of \cite[(4.1.89)--(4.1.91)]{MM07} up to $r=4$ or $5$ on five examples; exactly solvable perturbations (\code{tests\_mutualisation}, \code{tests\_couche2}) \\
+Rescaled operator in holomorphic coordinates (Prop.~3.4) & direct computation, written in the documentation & $\CP^n$, radial metrics, Lu's $b_1,b_2$ (\code{tests\_bk}, \code{tests\_lu}) \\
+Internal model ($\sigma=\pi^{-1/2}$) & change of variables (Definition~\ref{def:internal}) & same results as in the coordinates $z$ (\code{tests\_bk}, part E; \code{tests\_barron}, part H) \\
+$b_k(x_0)=J_{2k}(0,0)$ in holomorphic coordinates & \textbf{sketched} in the documentation; summarized in Sections~3.4 and~8 of the article & all the tests of $b_k$, including numerical extraction for non-homogeneous toric metrics (\code{tests\_bk}, \code{tests\_cp1\_torique}, \code{tests\_cp2\_torique}, \code{tests\_numerique\_b3\_b4}) \\
+Near-diagonal kernels $J_r$, $Q_r(f)$ & \textbf{sketched} (same identification, off the diagonal) & \code{tests\_toeplitz}, part I; \code{tests\_barron}, part G \\
+Toeplitz kernels $Q_r(f)$ on the diagonal & published in the coordinates and frame of \cite[(7.2.15)--(7.2.16)]{MM07}; in holomorphic coordinates, relies on the sketched identification & \cite{MM12} $b_{1,f}$, $C_1$, $C_2$; Barron's matrices (\code{tests\_toeplitz}, \code{tests\_barron}) \\
+Off-diagonal computation of $C_k$ & derivation in the documentation; relies on the sketched identification & idem, and the two run-time checks of Algorithm~\ref{alg:toep} \\
+Bundle $E$ & derivation in the documentation & $E=L^m$, non-adapted frames, \cite[Theorem~4.1.2]{MM07} for $b_1$ (\code{tests\_fibre}) \\
+\bottomrule
+\end{tabularx}
+\caption{Justification of each step. ``Published'' statements are cited from the references of the article and
+should be checked against the source before submission.}
+\end{table}
+
+%======================================================================
+\section{Differences between the current article and the code}\label{sec:diff}
+%======================================================================
+
+For the author only. Each item gives the place in \code{kernelcalculus\_article.tex}, the difference found, and a
+proposed correction. They come from a reading of the whole code (21 December 2026).
+
+\begin{enumerate}[label=\arabic*.,ref=\arabic*,leftmargin=*]
+\item \textbf{Cost of the recursion} (end of Section~3.3, ``about $r^2$ operator applications and $r^3$ compositions'').
+  The code regroups $\sum W_{i_1}S_{i_2}W^*_{i_3}$ through $\Theta_h$, so the number of compositions up to order $\rmax$ is
+  quadratic (Section~\ref{sec:exact}, \emph{Cost}). \emph{Proposed}: ``about $\rmax^2/2$ operator applications and
+  $5\rmax^2/2$ compositions up to order $\rmax$''.
+\item \textbf{Variables of the computation} (Section~4, \emph{Exact arithmetic}). The list $z,\zb,w,\wb,\pi,\pi^{-1},t$ is
+  that of the user's model; the computation runs in the internal model of Definition~\ref{def:internal}, with
+  $\sigma=\pi^{-1/2}$ and, when needed, $\sigma^{-1}$ (not mentioned in the article). The monomial order (lexicographic) is
+  not mentioned either. \emph{Proposed}: Section~\ref{sec:data}.
+\item \textbf{$P(0,0)$ in the internal model.} A comment of \code{geometrie.py} says that $P(0,0)=1$ in the internal model;
+  in fact $P(0,0)=\pi^{-n}$ there, and the result is right for the reason given in Remark~\ref{rem:P00}. \emph{Proposed}:
+  correct the comment in the code (no change in the article).
+\item \textbf{Checks} (end of Section~3.6, and Section~4, \emph{Input and output}). The article mentions one run-time check
+  and attributes the check of the potential to the SageMath interface; the core itself checks the input and makes
+  several checks during the computation (Sections~\ref{sec:io} and~\ref{sec:exact}); the bundle checks would go in
+  Section~3.5. \emph{Proposed}: list them as in Section~\ref{sec:exact}.
+\item \textbf{Frames for symbols with a bundle} (Section~3.5). Symbols are conjugated to the unitary frame and the jets of
+  $C_k$ back to the holomorphic frame; the article does not say so. \emph{Proposed}: add the last sentences of
+  Section~\ref{sec:exact}, \emph{Auxiliary bundle}.
+\item \textbf{$b_{k,f,g}$} (Section~3.6, ``Similarly for $T_{f,p}T_{g,p}$''). The coefficients $b_{k,f,g}$ and the kernels
+  $Q_r(f,g)$ are used but not defined. \emph{Proposed}: the definition of Section~\ref{sec:io} and the function \textsc{QQ}
+  of Algorithm~\ref{alg:toep}.
+\item \textbf{Output of the usage example} (Section~4, \emph{Usage}). The comments \verb|# 1/pi| and \verb|# 2/pi| are correct
+  values, but the program prints \verb|ipi| and \verb|2*ipi|, $\pi^{-1}$ being a separate variable. \emph{Proposed}: write
+  \verb|# ipi (= 1/pi)| and \verb|# 2*ipi|.
+\item \textbf{Near-diagonal kernels and pluriharmonic terms.} The core drops the pluriharmonic terms of $\psi$, so the
+  kernels $J_r$ returned off the diagonal are in the frame of $\varphi$ minus its pluriharmonic part; only the SageMath
+  interface converts back to the frame of $\varphi$. Values on the diagonal and the $C_k$ do not depend on this.
+  \emph{Proposed}: one sentence in Section~4.
+\item \textbf{Example~3.5} (``The program does exactly this''). The program performs the same steps in the internal model
+  ($a=2$), so its intermediate $\Oc_2$ and $G_\alpha$ differ from the example by $\zeta=\sqrt\pi z$. \emph{Proposed}: ``The
+  program performs the same steps, in the coordinates $\sqrt\pi z$.''
+\item \label{it:coll}\textbf{Notation collisions in the article.}
+  \begin{itemize}[nosep]
+  \item $s$: $s_i=2/a_i$ in Lemma~3.2, $s=\pi^{-1/2}$ in Section~3.4, the variable \verb|s = pi*z*zb| of the usage
+    listing (Section~4), and $f(s)$ in Section~6 (radial metrics). \emph{Proposed}: $\sigma=\pi^{-1/2}$, \verb|x = pi*z*zb| in the
+    listing, and $f(x)=x+f_2x^2+\cdots$ in Section~6.
+  \item $C$: the matrix $(H^\top)^{-1}$ in Proposition~3.4 and the star product coefficients $C_r(f,g)$. \emph{Proposed}:
+    write $H^{-\top}$ for the matrix.
+  \item $u$ and $\mu$: $u=\sqrt\pi z$ in Section~3.4, while the proof of Lemma~3.2 uses $u$ as an integration variable and
+    $\mu$ in $e^{\lambda\cdot u+\mu\cdot\bar u}$; the code also calls $u_i,v_j$ the derivatives of $\psi_t\pm\ell$.
+    \emph{Proposed}: $\zeta=\sqrt\pi z$, and $\theta_i,\eta_j$ for the derivatives if they are displayed.
+  \item $I$: identity matrix (Section~3.5, $H_E(x_0)=I$; $H-I$ in Section~3.4) and the parameter $I$ with $I^2=-1$
+    (Section~4). \emph{Proposed}: $\Id$ for the identity, and $\sqrt{-1}$ for the imaginary unit, as in Section~7.
+  \item $H$: the centre ($HP=P\circ((f_2g_1)P)$, Section~3.2), $H_r$ (Section~3.6) and the metric matrix (Proposition~3.4).
+    \emph{Proposed}: keep $H$ for the metric only.
+  \item $k$: Taylor degree ($f(tZ)=\sum_kt^kf_k$) and order of $b_{k,f}$ in the same paragraph of Section~3.6.
+    \emph{Proposed}: $f(tZ)=\sum_dt^df_d$.
+  \item $r$: order index everywhere, and $r^X$ scalar curvature; harmless, but the code's variable $r=\sigma^{-1}$ should
+    not appear in the article.
+  \end{itemize}
+\item \textbf{Section~10, \emph{Verification}.} It announces a re-implementation by the author, planned for January 2027.
+  This plan was replaced by an independent review of the code. \emph{Proposed}: ``an independent review of the code by
+  an experienced developer is under way'' (once it is), or remove the sentence.
+\item \textbf{Code availability.} The repository has been public since 21 December 2026, with a licence
+  (GPL-3.0-or-later) and a citation file. \emph{Proposed}: ``The code is available at
+  \url{https://github.com/seldon39/KernelCalculusProject} (version 0.2.0) under the GNU GPL v3 or later.'' Optionally,
+  archive a release on Zenodo to obtain a DOI.
+\item \textbf{Front matter.} The date reads ``Draft, October 2026''. The author line lists Claude as co-author (decision of the
+  author, 21 December 2026); Section~10 describes its role. Before submission, check the policy of the chosen journal
+  and of arXiv on AI systems as authors.
+\end{enumerate}
+
+\begin{thebibliography}{MM12}\small
+\bibitem[MM07]{MM07} X.~Ma, G.~Marinescu, \emph{Holomorphic Morse Inequalities and Bergman Kernels}, Progress in
+  Mathematics 254, Birkhäuser, 2007.
+\bibitem[MM12]{MM12} X.~Ma, G.~Marinescu, Berezin--Toeplitz quantization on Kähler manifolds, \emph{J. reine angew. Math.}
+  662 (2012), 1--56.
+\end{thebibliography}
+
+\end{document}

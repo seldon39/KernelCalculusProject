@@ -131,6 +131,14 @@ The folder [`docs/`](docs/README.md) contains the full documentation, in English
 English name (`KahlerExpansion` = `DeveloppementKahler`, …; see `kernelcalculus/english.py`); the French names keep
 working. Code comments refer to the documentation as "the wiki".
 
+## Article (draft)
+
+A draft article describes the method, the algorithms and the validation:
+[article/kernelcalculus_article.pdf](article/kernelcalculus_article.pdf) (source `kernelcalculus_article.tex`).
+Proposed additional sections, written for readers from computer algebra (the data structures, the algorithm in
+pseudocode with its correspondence to the code, and the status of each step: published, proved, sketched or tested):
+[article/nouvelles_sections.pdf](article/nouvelles_sections.pdf). Both are work in progress.
+
 ## Review wanted
 
 We are looking for someone experienced with **Python packaging and SageMath / computer algebra** to review the code

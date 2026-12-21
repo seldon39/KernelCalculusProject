@@ -14,3 +14,12 @@ venv/
 .DS_Store
 # Articles by other authors (copyrighted, local only); references/README.md is tracked
 references/*.pdf
+# LaTeX build files
+*.aux
+*.bbl
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc

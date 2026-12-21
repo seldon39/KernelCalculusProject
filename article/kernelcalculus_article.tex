@@ -1,0 +1,663 @@
+\documentclass[11pt,a4paper]{article}
+% Draft of an article on the package kernelcalculus.  Compile with pdflatex (twice).
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{booktabs}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\allowdisplaybreaks
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb C}
+\newcommand{\N}{\mathbb N}
+\newcommand{\CP}{\mathbb{CP}}
+\newcommand{\Lc}{\mathcal L}
+\newcommand{\Oc}{\mathcal O}
+\newcommand{\K}{\mathcal K}
+\newcommand{\zb}{\bar z}
+\newcommand{\wb}{\bar w}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\title{\textbf{Exact symbolic computation of Bergman and Berezin--Toeplitz kernel coefficients\\
+by the kernel calculus of Ma--Marinescu}}
+\author{Razvan Apredoaei\thanks{Universität zu Köln, Mathematisches Institut, Weyertal 86-90, 50931 Köln, Germany. E-mail: \href{mailto:rapredoa@uni-koeln.de}{\texttt{rapredoa@uni-koeln.de}}}  \& Claude Opus 5.5 }
+\date{Draft, October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The Bergman kernel $P_p$ of the $p$-th power of a positive line bundle over a compact Kähler manifold admits,
+on the diagonal, an asymptotic expansion $P_p(x,x)=\sum_k b_k(x)\,p^{n-k}$ whose coefficients are local
+invariants of the metric. Beyond the first few orders these coefficients are out of reach by hand. We
+describe \code{kernelcalculus}, a Python library with a SageMath interface, that computes them
+\emph{exactly} and to arbitrary order, at a point of a manifold given by the Taylor expansion of a Kähler
+potential, by making effective the ``kernel calculus'' of X.~Ma and G.~Marinescu. The same machinery
+yields the coefficients of the kernels of Berezin--Toeplitz operators, the Taylor expansions of the
+coefficients $C_k(f,g)$ of the Berezin--Toeplitz star product, and the case of an auxiliary vector bundle.
+The mathematical ingredients are introduced from scratch: the rescaled operator and its harmonic
+oscillator model, a normal form for Gaussian kernels with polynomial coefficients, a Wick formula for
+their composition, and a recursion for the formal spectral projector. The results are
+checked against independent computations. The design and the code of the library were produced to a large
+extent by an AI system under the author's direction; Section~\ref{sec:ai} states precisely what this means.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Bergman kernel, Toeplitz operators, Berezin--Toeplitz quantization, Kähler manifolds,
+asymptotic expansion, computer algebra.
+
+\noindent\textbf{Mathematics Subject Classification (2020).} 32A25; 53D50, 47B35, 32Q15, 81S10, 68W30.
+
+\section{Introduction}
+
+Let $X$ be a compact Kähler manifold of complex dimension $n$ and $(L,h^L)$ a holomorphic Hermitian line
+bundle whose Chern curvature $R^L$ is positive. We use the normalization of Ma and Marinescu
+\cite{MM07}: the Kähler form is $\omega=\frac{\sqrt{-1}}{2\pi}R^L$, the Riemannian metric is
+$g^{TX}=\omega(\cdot,J\cdot)$, and $P_p(x,x')$ denotes the Schwartz kernel of the orthogonal projection from
+$L^2(X,L^p)$ onto the space $H^0(X,L^p)$ of holomorphic sections, with respect to the volume form
+$\omega^n/n!$. By the theorem of Tian, Zelditch, Catlin and Lu \cite{Tian90,Zel98,Cat99,Lu00},
+\begin{equation}\label{eq:TYZ}
+P_p(x,x)=\sum_{k=0}^{N}b_k(x)\,p^{n-k}+O(p^{n-N-1})\qquad(p\to\infty),
+\end{equation}
+for every $N$, where $b_k$ is a polynomial in the curvature of $g^{TX}$ and its derivatives; $b_0=1$ and
+$b_1=r^X/8\pi$, $r^X$ being the scalar curvature \cite[Theorem~4.1.2]{MM07}.
+
+\begin{example}\label{ex:CP1}
+On $\CP^1$ with $L=\Oc(1)$ and the Fubini--Study metric, normalized so that $\int\omega=1$, the sections of
+$L^p$ are the polynomials of degree $\le p$ and $P_p(x,x)=p+1$ exactly: $b_1=1$ (the round sphere of area $1$
+has $r^X=8\pi$) and $b_k=0$ for $k\ge2$. More generally $P_p(x,x)=(p+1)\cdots(p+n)$ on $\CP^n$.
+\end{example}
+
+The coefficients $b_k$, and their analogues for Berezin--Toeplitz operators, enter Kähler geometry
+(canonical metrics and projective embeddings \cite{Don01}), Berezin--Toeplitz quantization
+\cite{BMS94,KS01,MM12} and mathematical physics (the Bergman kernel describes the lowest Landau level
+\cite{DK10}). Explicit formulas are known for $b_1,b_2$ \cite{Lu00} and $b_3$ \cite{Lu00,Eng00}, and closed
+graph-theoretic formulas exist for every $b_k$ \cite{Xu12a}; Ma and Marinescu computed the first coefficients
+of Toeplitz kernels and of the star product, with an auxiliary bundle \cite{MM12}.
+
+Ma and Marinescu developed in \cite[Chapters 4 and 7]{MM07} a \emph{kernel calculus}: after localization and
+rescaling, the Bergman kernel becomes the spectral projector of a perturbed harmonic oscillator, whose
+expansion is computed with kernels of the form (polynomial)$\times$(Gaussian). The method is general (it also
+covers the symplectic case), but carrying it out by hand becomes prohibitive after two or three orders.
+This paper describes a library that carries it out \emph{exactly and automatically}:
+\begin{itemize}[nosep]
+\item $b_k(x_0)$ for every $k$, for a metric given by the Taylor expansion of a Kähler potential at $x_0$, with
+  rational, symbolic or complex coefficients, in any dimension;
+\item the same with an auxiliary holomorphic Hermitian vector bundle $E$ of any rank ($b_k\in\operatorname{End}(E_{x_0})$);
+\item the coefficients of the kernels of Toeplitz operators $T_{f,p}$ and of products $T_{f,p}T_{g,p}$, the Taylor
+  expansions of the star product coefficients $C_k(f,g)$, and the near-diagonal kernels at scale $1/\sqrt p$;
+\item universal formulas: $b_k$ as a polynomial in the coefficients of the potential in Kähler normal
+  coordinates and, in dimension~1, in terms of the scalar curvature;
+\item (experimental) general formulas, valid on every Kähler manifold of any dimension, for $b_k$, $b_{k,f}$ and $C_k(f,g)$ in
+  terms of the curvature, in the notation of \cite{MM12} (Section~\ref{sec:general}).
+\end{itemize}
+All arithmetic is exact (rational numbers, with $\pi$ handled symbolically). The core depends only on
+\code{python-flint} \cite{flint}; a SageMath \cite{sage} interface accepts potentials and symbols written as
+ordinary expressions.
+
+\section{The method of Ma--Marinescu, in four steps}\label{sec:method}
+
+We present the method in the Kähler case with $E$ trivial; references of the form (4.1.x) are to \cite{MM07}.
+
+\subsection{Localization and rescaling}\label{sec:loc}
+Fix $x_0\in X$ and holomorphic coordinates $z=(z_1,\dots,z_n)$ centred at $x_0$, and let $e_L$ be a local
+holomorphic frame of $L$ with $|e_L|^2_{h^L}=e^{-\varphi}$. After a linear change of coordinates and a change of
+holomorphic frame,
+\begin{equation}\label{eq:potential}
+\varphi(z)=\pi|z|^2+\psi(z,\zb),\qquad \psi=O(|z|^3)\ \text{real}.
+\end{equation}
+The data of the program is the Taylor expansion of $\psi$ (only its terms of degree $\le 2k+2$ matter for $b_k$).
+The Bergman kernel is the spectral projector onto the kernel of the Kodaira Laplacian
+$\square_p=\bar\partial^*\bar\partial$ acting on sections of $L^p$; we use $D_p^2=2\square_p$, where
+$D_p=\sqrt2(\bar\partial+\bar\partial^*)$ is the spin$^c$ Dirac operator of \cite[§1.4]{MM07}, whose spectrum has a gap: $\{0\}\cup[cp,\infty)$ \cite[Theorem~1.5.5]{MM07}. By finite
+propagation speed, $P_p(x_0,\cdot)$ only depends, up to $O(p^{-\infty})$, on the geometry near $x_0$. One then
+sets $t=1/\sqrt p$ and rescales the coordinates, $Z\mapsto tZ$: the operator $t^2\,2\square_p$, written in a
+unitary frame and conjugated by $\kappa^{1/2}$, where $\kappa$ is the density of $\omega^n/n!$ with respect to
+the Lebesgue measure, becomes a family of differential operators on $\C^n$ (4.1.29), (4.1.31):
+\begin{equation}\label{eq:Lt}
+\Lc_t=\Lc+\sum_{r\ge1}t^r\Oc_r .
+\end{equation}
+
+\subsection{The model: a harmonic oscillator}
+The leading term is the same for every manifold. With $a_j=2\pi$ (in general, $a_j$ are the eigenvalues of
+the curvature at $x_0$), set (4.1.74)--(4.1.76)
+\begin{equation}\label{eq:model}
+b_j=-2\frac{\partial}{\partial z_j}+\frac{a_j}2\zb_j,\qquad b_j^+=2\frac{\partial}{\partial\zb_j}+\frac{a_j}2z_j,\qquad
+\Lc=\sum_{j=1}^nb_jb_j^+ .
+\end{equation}
+(The operators $b_j$, $b_j^+$ must not be confused with the coefficients $b_k(x)$ of \eqref{eq:TYZ}.)
+These are creation and annihilation operators: $[b_i,b_j^+]=-2a_i\delta_{ij}$, $b_j$ is the formal adjoint of
+$b_j^+$, and the spectrum of $\Lc$ consists of the eigenvalues $2\langle\alpha,a\rangle=2\sum_j\alpha_ja_j$,
+$\alpha\in\N^n$. The kernel of $\Lc$ is the Bargmann--Fock space of holomorphic functions times
+$e^{-\sum_ja_j|z_j|^2/4}$, and the orthogonal projector $P$ onto it has the Gaussian kernel (4.1.84)
+\begin{equation}\label{eq:P}
+P(Z,Z')=\prod_{j=1}^n\frac{a_j}{2\pi}\exp\Big(-\frac14\sum_ja_j\big(|z_j|^2+|z'_j|^2-2z_j\bar z'_j\big)\Big),
+\end{equation}
+with respect to the Lebesgue measure. We write $w=z'$.
+
+\subsection{Perturbation theory}\label{sec:pert}
+The spectral projector of $\Lc_t$ associated with its small eigenvalues has a formal expansion
+$\sum_rF_rt^r$ with $F_0=P$, and (4.1.95)--(4.1.97)
+\begin{equation}\label{eq:bk}
+b_k(x_0)=F_{2k}(0,0).
+\end{equation}
+More generally, the $F_r$ describe $P_p$ near the diagonal at scale $1/\sqrt p$: for $|Z|,|Z'|\le C/\sqrt p$ \cite[Theorem~4.1.24]{MM07},
+\[
+p^{-n}\kappa^{1/2}(Z)P_p(Z,Z')\kappa^{1/2}(Z')=\sum_{r\le N}F_r(\sqrt pZ,\sqrt pZ')\,p^{-r/2}+O(p^{-(N+1)/2}),
+\]
+where $\kappa$ is the density of the volume form (Section~\ref{sec:loc}).
+In \cite{MM07}, $F_r$ is obtained from the resolvent: $F_r=\frac1{2\pi i}\oint(\cdots)\,d\lambda$, which, once
+expanded, is a sum of products of the operators $P$, $\Lc^{-m}P^\perp$ ($P^\perp=1-P$) and $\Oc_j$
+(4.1.89)--(4.1.91).
+
+\subsection{The key structure}
+Each $F_r$ is of the form $F_r=J_rP$, where $J_r$ is a \emph{polynomial} in $(z,\zb,w,\wb)$ with the parity of $r$
+\cite[Theorem~4.1.21]{MM07}. Hence $F_{2k+1}(0,0)=0$, and $b_k(x_0)=J_{2k}(0,0)\,P(0,0)$, with $P(0,0)=\prod_ja_j/2\pi=1$. The whole computation
+takes place in the space of kernels \emph{polynomial $\times$ Gaussian}. The program implements this space:
+the action of differential operators with polynomial coefficients on it, the operators $P$ and $\Lc^{-1}P^\perp$,
+composition and adjoints. The next section explains how each of these operations becomes finite algebra.
+
+\section{Algorithms}\label{sec:algo}
+
+\subsection{A normal form for polynomial kernels}
+By a \emph{polynomial kernel} we mean a function $F(Z,Z')P(Z,Z')$ with $F\in\C[z,\zb,w,\wb]$; all operators act on
+the first variable. For a polynomial $g$, one has $b_i^+P=0$, $\zb_iP=\frac1{a_i}b_iP+\wb_iP$ and
+$[g,b_j]=2\partial_{z_j}g$, $[g,b_j^+]=-2\partial_{\zb_j}g$.
+
+\begin{proposition}[Normal form]\label{prop:nf}
+Every polynomial kernel can be written uniquely as
+\begin{equation}\label{eq:nf}
+FP=\sum_{\alpha\in\N^n}b^\alpha\big(G_\alpha P\big),\qquad G_\alpha\in\C[z,w,\wb],
+\end{equation}
+with $b^\alpha=b_1^{\alpha_1}\cdots b_n^{\alpha_n}$ and almost all $G_\alpha$ zero. Moreover $b^\alpha(G_\alpha P)$ is an
+eigenfunction of $\Lc$ for the eigenvalue $2\langle\alpha,a\rangle$, so that
+\begin{equation}\label{eq:PLinv}
+P\circ(FP)=G_0P,\qquad \Lc^{-1}P^\perp(FP)=\sum_{\alpha\ne0}\frac{1}{2\langle\alpha,a\rangle}\,b^\alpha(G_\alpha P).
+\end{equation}
+\end{proposition}
+
+Existence is \cite[Lemma~7.1.1]{MM07}: one eliminates the variables $\zb_i$ one at a time with
+$\zb_iGP=\frac1{a_i}b_i(GP)+\big(\frac2{a_i}\partial_{z_i}G+\wb_iG\big)P$. Uniqueness follows by applying
+$(b^+)^{\alpha_0}$ for a multi-index $\alpha_0$ of maximal length, since $b_i^+b^\alpha(GP)=2a_i\alpha_ib^{\alpha-e_i}(GP)$.
+In the program, a kernel is stored as the finite dictionary $\{\alpha:G_\alpha\}$, and the four elementary
+operations, multiplication by $z_i$ or $\zb_i$ and application of $b_i$ or $b_i^+$, act on it by explicit
+formulas. Any differential operator with polynomial coefficients, written as a word in $z,\zb,b,b^+$, is
+applied letter by letter, and $P$, $\Lc^{-1}P^\perp$ are read off from \eqref{eq:PLinv}.
+
+\subsection{Composition and the Wick formula}
+The composition of two polynomial kernels is again one: $(FP)\circ(GP)=\K[F,G]\,P$ \cite[(7.1.6)]{MM07}. If
+$F=f_1(Z)f_2(Z')$ and $G=g_1(Z)g_2(Z')$, then $\K[F,G]=f_1(Z)\,H(Z,Z')\,g_2(Z')$ with $HP=P\circ\big((f_2g_1)P\big)$,
+so everything reduces to the ``centre'' $P\circ(hP)$. It is given in closed form by a Wick formula.
+
+\begin{lemma}[Wick formula]\label{lem:wick}
+For $h\in\C[z,\zb]$, with $s_i=2/a_i$ and $\mathcal D=\sum_is_i\partial_{z_i}\partial_{\zb_i}$,
+\[
+P\circ(hP)=\Big(e^{\mathcal D}h\Big)\Big|_{\zb\to\wb}\,P,\qquad\text{i.e.}\qquad
+P\circ(z^\alpha\zb^\beta P)=\prod_i\sum_k\binom{\alpha_i}k\binom{\beta_i}k\,k!\,s_i^k\,z_i^{\alpha_i-k}\wb_i^{\beta_i-k}\cdot P.
+\]
+\end{lemma}
+The proof is a Gaussian integral computed on the generating function $h=e^{\lambda\cdot u+\mu\cdot\bar u}$. Since
+$e^{\mathcal D}$ is invertible (with inverse $e^{-\mathcal D}$, a finite sum on polynomials), $h\mapsto P\circ(hP)$ is a
+bijection $\C[z,\zb]\to\C[z,\wb]$; this is used for Toeplitz operators below.
+
+\subsection{The formal spectral projector}
+Expanding (4.1.89)--(4.1.91) into words produces a number of terms that grows exponentially with $r$ (3\,116 words
+for $F_6$). The program uses instead the following recursion, which builds an invariant subspace and then
+orthogonalizes it.
+
+\begin{proposition}\label{prop:rec}
+Let $\Lc_t=\Lc+\sum_{r\ge1}t^r\Oc_r$ with formally self-adjoint $\Oc_r$. Define $W_0=P$, $\Lambda_0=0$ and, for $r\ge1$,
+\[
+\Lambda_r=P\sum_{j=1}^{r}\Oc_jW_{r-j},\qquad
+W_r=\Lc^{-1}P^\perp\Big(\sum_{j=1}^{r-1}W_{r-j}\Lambda_j-\sum_{j=1}^{r}\Oc_jW_{r-j}\Big).
+\]
+Let $N=W^*W=P+\sum_{r\ge1}t^rN_r$ and $S=\sum_rt^rS_r$ its formal inverse on $\operatorname{Im}P$ ($S_0=P$,
+$S_r=-\sum_{j=1}^rN_jS_{r-j}$). Then
+\[
+F_r=\sum_{a+b+c=r}W_a\,S_b\,W_c^* .
+\]
+\end{proposition}
+\begin{proof}[Sketch of proof]
+Identifying powers of $t$ shows that $\Lc_tW=W\Lambda$, so $W=\sum t^rW_r$ spans an invariant subspace. Then
+$Q=WSW^*$ is a formal orthogonal projector commuting with $\Lc_t$ and $Q_0=P$. Such a projector is unique: the
+relations $Q^2=Q$, $Q^*=Q$ and $[\Lc_t,Q]=0$ determine its coefficients inductively, since $\Lc$ is invertible on
+$\operatorname{Im}P^\perp$. The spectral projector satisfies the same relations, hence equals $Q$.
+\end{proof}
+Each step involves only applications of operators to kernels in normal form, the maps \eqref{eq:PLinv}, adjoints
+$(JP)^*=\overline{J(Z',Z)}P$ and compositions: about $r^2$ operator applications and $r^3$ compositions up to order $r$.
+Both methods are implemented and give identical polynomials $J_r$.
+
+\subsection{The rescaled operator in holomorphic coordinates}
+In \cite{MM07} the operators $\Oc_r$ are computed in geodesic normal coordinates with a frame obtained by parallel
+transport, which becomes heavy beyond $\Oc_2$. In the Kähler case one can stay in the holomorphic coordinates of
+\eqref{eq:potential}.
+
+\begin{proposition}\label{prop:holo}
+Let $\psi_t(Z)=t^{-2}\psi(tZ)$, $H_{i\bar j}=\delta_{ij}+\frac1\pi\partial_{z_i}\partial_{\zb_j}\psi_t$, $C=(H^T)^{-1}$ and
+$\ell=\log\det H$. In the unitary frame $e^{p\varphi/2}e_L^{\otimes p}$, after rescaling and conjugation by
+$\kappa^{1/2}$ ($\kappa=\det H$),
+\begin{equation}\label{eq:Lt-holo}
+\Lc_t=\sum_{i,j=1}^nC_{ij}\,\big(b_i+\partial_{z_i}(\psi_t+\ell)\big)\big(b_j^++\partial_{\zb_j}(\psi_t-\ell)\big),
+\end{equation}
+with $a_j=2\pi$ in \eqref{eq:model}.
+\end{proposition}
+The proof is a direct computation from $2\square_p=-2g^{i\bar j}\nabla_i\nabla_{\bar j}$ on sections of $L^p$.
+Expanding $C=\sum_m(-(H-I)^T)^m$ and $\ell=\sum_m\frac{(-1)^{m+1}}m\operatorname{tr}(H-I)^m$ as truncated series in $t$
+gives all the $\Oc_r$; $\Oc_r$ only depends on the homogeneous parts $\psi_3,\dots,\psi_{r+2}$ of $\psi$. That
+$b_k(x_0)=J_{2k}(0,0)$ still holds with these coordinates and this frame is only \emph{sketched} in the
+documentation: the ingredients of the proof in \cite{MM07} (localization, spectral gap, structure of the $\Oc_r$) do not
+depend on these choices, and a change of unitary frame does not change the kernel on the diagonal. This identification
+is supported by all the checks of Section~\ref{sec:validation}.
+
+\paragraph{Computing without $\pi$.} With $a_j=2\pi$, the computation involves $\pi$ and $\pi^{-1}$. In the coordinates
+$u=\sqrt\pi\,z$, the model becomes $a_j=2$, which is rational: the program computes there, with an auxiliary
+variable $s=\pi^{-1/2}$, and reintroduces $\pi$ at the end (only even powers of $s$ appear, by the symmetry $u\mapsto-u$).
+This removes hundreds of thousands of simplifications $\pi\cdot\pi^{-1}=1$.
+
+\begin{example}[$b_1$ on $\CP^1$, by hand]\label{ex:b1}
+For $\varphi=\log(1+\pi|z|^2)$, $\psi=-\frac{\pi^2}2|z|^4+O(|z|^6)$ has no term of degree~3, so $\Oc_1=0$, and \eqref{eq:Lt-holo} gives,
+products being compositions,
+\[
+\Oc_2=2\pi\,z\zb\,b\,b^+ + 2\pi\,b\,z-\pi^2\,b\,z^2\zb-2\pi\,\zb\,b^+-\pi^2\,z\zb^2\,b^+ .
+\]
+Since $b^+P=0$, only the second and third terms act on $P$. With $\zb\,z^2P=\frac1{2\pi}b(z^2P)+\big(\frac2\pi z+\wb z^2\big)P$,
+the normal form of $\Oc_2P$ is $b\big(G_1P\big)+b^2\big(G_2P\big)$ with $G_1=-\pi^2z^2\wb$ and $G_2=-\frac\pi2z^2$. In
+Proposition~\ref{prop:rec}, $W_1=0$ and $\Lambda_2=P\Oc_2P=0$ (there is no component $\alpha=0$), hence
+$W_2=-\Lc^{-1}P^\perp\Oc_2P=\frac\pi4\,b(z^2\wb P)+\frac1{16}\,b^2(z^2P)$ by \eqref{eq:PLinv}, $N_2=0$ and $F_2=W_2+W_2^*$.
+At $Z=Z'=0$, $b(z^2\wb P)$ vanishes and $b^2(z^2P)=8P$, so $W_2(0,0)=\frac12$ and
+$b_1=F_2(0,0)=\frac12+\frac12=1$, as in Example~\ref{ex:CP1}. The program does exactly this, at every order.
+\end{example}
+
+\subsection{Auxiliary bundle}
+For $L^p\otimes E$, with $E$ of rank $q$ given by the Gram matrix $H_E$ of a holomorphic frame ($H_E(x_0)=I$), one
+passes to the unitary frame $eA$, $A=H_E^{-1/2}$. The rescaled operator becomes
+\eqref{eq:Lt-holo} with $b_i$ and $b_j^+$ shifted by the connection terms $-2U_i^{(t)}$ and $2V_j^{(t)}$, where
+$U_i=-(\partial_iA)A^{-1}$, $V_j=A^{-1}\partial_{\bar j}A$, and $U_i^{(t)}(Z)=t\,U_i(tZ)$, $V_j^{(t)}(Z)=t\,V_j(tZ)$ are their rescalings. The coefficients become $q\times q$ matrices, and
+Proposition~\ref{prop:rec} holds verbatim provided the order of products is respected.
+
+\subsection{Berezin--Toeplitz operators}
+For a symbol $f\in\mathcal C^\infty(X)$, the Toeplitz operator is $T_{f,p}=P_pfP_p$, and on the diagonal
+$T_{f,p}(x,x)=\sum_kb_{k,f}(x)\,p^{n-k}+O(p^{-\infty})$. Its kernel near the diagonal is described, as in
+Section~\ref{sec:pert}, by the kernels \cite[(7.2.15)--(7.2.16)]{MM07}
+\[
+Q_r(f)=\sum_{a+b+k=r}\K\big[J_a,\ f_k\,J_b\big],\qquad b_{r,f}(x_0)=Q_{2r}(f)(0,0),
+\]
+where $f(tZ)=\sum_kt^kf_k(Z)$ is the Taylor expansion of $f$ at $x_0$ ($f_k$ homogeneous of degree $k$). Similarly for $T_{f,p}T_{g,p}$. For the star product \cite{BMS94,MM12}
+\[
+T_{f,p}T_{g,p}=\sum_rp^{-r}T_{C_r(f,g),p}+O(p^{-\infty}),
+\]
+\cite{MM12} computes $C_r$ by an induction
+on the diagonal values, which requires the $C_j$ as functions. The program instead compares the two sides
+\emph{off the diagonal}: at order $r$, after removing the known terms, what remains is $P\circ(H_rP)$ with
+$H_r=\sum_{j\ge1}(C_j)_{r-2j}$, $(C_j)_m$ denoting the homogeneous part of degree $m$ of the Taylor expansion of $C_j(f,g)$ at $x_0$, and $H_r$ is recovered by inverting the Wick formula of Lemma~\ref{lem:wick}. This gives
+directly the Taylor expansion of every $C_j(f,g)$ at $x_0$. At each order, the program checks that the remainder has the
+expected form (it must not depend on $\zb$ nor on $w$), which detects errors in the input or in the code.
+
+\section{Implementation}\label{sec:impl}
+
+\paragraph{Exact arithmetic.} Polynomials are multivariate polynomials with rational coefficients from FLINT, through
+\code{python-flint} \cite{flint}, in the variables $z,\zb,w,\wb$, $\pi$, $\pi^{-1}$, an expansion parameter $t$
+and user parameters. On a benchmark product of two polynomials with 150 terms in 6 variables, FLINT is about $500$ times
+faster than SymPy's \code{Poly} class and $10^4$ times faster than SymPy's \code{expand}. Complex coefficients are
+handled with conjugate pairs of parameters, or with a parameter $I$ satisfying $I^2=-1$.
+
+\paragraph{Layers.} The code follows the mathematics: layer~0 (kernels in normal form and the elementary actions), layer~1
+($P$, $\Lc^{-1}P^\perp$, adjoint, composition), layer~2 (Proposition~\ref{prop:rec}), and layer~3 (the $\Oc_r$ of a potential,
+Proposition~\ref{prop:holo}, and of a bundle). Layers 0--2 do not know any geometry and can be tested on perturbations whose
+answer is known exactly (Section~\ref{sec:validation}). A class \code{KahlerExpansion} keeps the $J_r$ in memory and
+serves all the queries on a given metric.
+
+\paragraph{Input and output.} All computations take place at the origin $x_0=0$ of the coordinates. The input is a
+polynomial: the truncated Taylor expansion of $\psi$ in \eqref{eq:potential}, whose coefficients may be rational numbers,
+parameters or expressions in $\pi$; the user puts the potential in the form \eqref{eq:potential} (the SageMath interface checks
+that the quadratic part is $\pi|z|^2$, up to pluriharmonic terms). The output is the exact value at $x_0$ of $b_k$, $b_{k,f}$,
+$C_k(f,g)$ or of the polynomials $J_r$; with symbolic coefficients in $\psi$ it is a universal polynomial in them (Section~\ref{sec:results}).
+To obtain $b_k$ at another point, the potential is recentred there.
+
+\paragraph{Usage.} In plain Python:
+\begin{verbatim}
+from kernelcalculus import kahler_model, KahlerExpansion
+M = kahler_model(1)                            # dimension 1, a_1 = 2*pi
+z, zb, pi = M.z[0], M.zb[0], M.pi
+s = pi * z * zb
+# CP^1: phi = log(1 + pi|z|^2), i.e. psi = -s^2/2 + s^3/3 - ...
+X = KahlerExpansion(M, -s**2/2 + s**3/3 - s**4/4 + s**5/5)
+X.bergman(1)            # 1
+X.toeplitz(z * zb, 1)   # 1/pi: b_{1,f}(x_0) for f = |z|^2
+X.product(z, zb, 2)     # 2/pi: C_2(z, zbar)(x_0)
+\end{verbatim}
+{\sloppy In SageMath, a manifold is created from an expression of the potential, for instance
+\code{Kahler(log(1+pi*z1*zb1))} or \code{CP(3)}; then \code{X.bergman(K)}, \code{X.T(f)}, \code{X.commutator(f,g)} and
+\code{X.poisson(f,g)} return formatted expansions, and the commutator is compared automatically with the Poisson bracket.\par}
+
+\paragraph{Performance.} Table~\ref{tab:times} gives timings of the current version on a laptop with an Apple M4 processor and 16~GB of memory (python-flint 0.9.0,
+Python 3.14 from SageMath 10.9), for one random potential of each kind. ``Non-radial'' means that all real
+monomials of degree $\le2k+2$ are present in $\psi$, with rational coefficients.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lr@{}}
+\toprule
+Case & Time \\ \midrule
+Non-radial potential, $n=1$: $b_3$ / $b_4$ / $b_5$ / $b_6$ & 0.10 s / 0.45 s / 1.7 s / 5.3 s \\
+Non-radial potential, $n=2$: $b_2$ / $b_3$ & 0.9 s / 20 s \\
+Radial potential, $n=1$, symbolic coefficients: $b_6$ / $b_8$ & 0.04 s / 0.17 s \\
+$\CP^2$: $b_4$;\quad $\CP^3$: $b_3$;\quad $\CP^4$: $b_2$ & 0.05 s;\quad 0.07 s;\quad 0.03 s \\
+\bottomrule
+\end{tabular}
+\caption{Computing times of $b_k(x_0)$.}\label{tab:times}
+\end{table}
+
+\paragraph{General formulas (experimental).} An experimental module expresses $b_k$, $b_{k,f}$ and $C_k(f,g)$ in terms of the
+curvature, in any dimension and in the notation of \cite{MM12}. It implements the graph formulas of H.~Xu \cite{Xu12a,Xu12b}
+and Gammelgaard's formula in Xu's form \cite{Gam14,Xu12c}, then converts graphs into curvature invariants by a triangular
+change of basis computed in Kähler normal coordinates (Section~\ref{sec:general}). This module does not use the
+kernel calculus at all; the Ma--Marinescu algorithm of the rest of the package therefore provides an independent check of its
+formulas.
+
+\section{Validation}\label{sec:validation}
+
+A result of the program is considered established only if it agrees with an \emph{independent} computation. Table~\ref{tab:checks}
+summarizes the main checks; each is an automated test of the package.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{0.36\textwidth}p{0.58\textwidth}@{}}
+\toprule
+What is checked & Independent reference \\ \midrule
+Normal form, composition & expansion back into $J\cdot P$; numerical Gauss--Hermite integration (relative error $\le3\cdot10^{-15}$) \\
+Formal projector & exactly solvable perturbations: dilation $a\mapsto a+t^2\varepsilon$ and translation $Z\mapsto Z-tc$, $J_r$ exact for $r\le5$; the word expansion of (4.1.89)--(4.1.91) \\
+$b_k$ on $\CP^n$ & $P_p(x,x)=(p+1)\cdots(p+n)$: $n=1,2$ ($k\le4$), $n=3$ ($k\le3$), $n=4$ ($k\le2$) \\
+$b_1,b_2,b_3$ for radial metrics with symbolic coefficients & Laplace's method (Watson's lemma) on $1/P_p(0)$ \\
+$b_1,b_2$ for non-radial metrics, $n=1,2$ & Lu's formulas \cite{Lu00} \\
+$b_1,\dots,b_4$ (toric $\CP^1$), $b_1,b_2$ (toric $\CP^2$) & numerical extraction of $P_p(x,x)$ from an orthogonal basis of monomials \\
+Bundle $E$ & $E=L^m$ with $m$ symbolic; non-abelian tangent bundle of $\CP^2$; the formula for $b_1$ with $R^E$ \cite[Theorem~4.1.2]{MM07} \\
+Toeplitz operators & Bargmann--Fock case; $b_{1,f}$, $C_1$, $C_2$ of \cite{MM12} (including matrix symbols); exact Toeplitz matrices of Barron's book \cite{Bar18} on the sphere and the torus \\
+General formulas & Xu's graph counts; \cite[(0.8), (0.13), (0.14), (0.20), (0.21)]{MM12}; Engliš's $b_3$ \cite{Eng00}; $\CP^n$ for every $n$ \\
+\bottomrule
+\end{tabular}
+\caption{Independent checks.}\label{tab:checks}
+\end{table}
+
+\section{Results}\label{sec:results}
+
+\paragraph{Radial metrics.} In dimension~1, for $\varphi=f(\pi|z|^2)$, $f(s)=s+f_2s^2+f_3s^3+\cdots$, at the centre:
+$b_1=-2f_2$, $b_2=16f_2^2-12f_3$, $b_3=-176f_2^3+240f_2f_3-72f_4$.
+
+\paragraph{Universal formulas.} Taking the coefficients of the potential in Kähler normal coordinates (Bochner coordinates
+\cite{Lu00}) as indeterminates, the program computes, for every $k$ and $n$, $b_k$ as a universal polynomial in these
+coefficients. In dimension~1 the curvature reduces to the scalar curvature. We use here the normalization of Lu \cite{Lu00}: in a
+holomorphic coordinate $u$, $g=\partial_u\partial_{\bar u}\varphi$ ($=2\pi$ times the metric $g^{TX}$), $\rho=r^X/4\pi$ is its scalar curvature,
+$\Delta_g=g^{-1}\partial_u\partial_{\bar u}$ (so that $\Delta_g=-\frac1{4\pi}\Delta$ for the positive Laplacian $\Delta$ of
+Section~\ref{sec:general}) and $\Delta_g^a$ is its $a$-th power; for real functions $f,h$,
+$\langle\partial f,\partial h\rangle=g^{-1}\,\partial_uf\,\partial_{\bar u}h$, $|\partial f|^2=\langle\partial f,\partial f\rangle$,
+$\nabla^2f=\partial_u^2f-(\partial_u\log g)\,\partial_uf$ (the $(2,0)$-part of the second covariant derivative) and
+$|\nabla^2f|^2=g^{-2}\,\nabla^2f\,\overline{\nabla^2f}$; these quantities do not depend on the coordinate. Identifying the
+polynomials above with a spanning family of invariants gives, for every Kähler metric on a Riemann surface ($n=1$),
+\[
+\begin{aligned}
+b_1&=\tfrac12\rho,\qquad b_2=\tfrac13\Delta_g\rho,\qquad b_3=\tfrac18\Delta_g^2\rho-\tfrac5{24}\,\rho\,\Delta_g\rho-\tfrac5{24}|\partial\rho|^2,\\
+b_4&=\tfrac1{30}\Delta_g^3\rho-\tfrac{43}{240}\,\rho\,\Delta_g^2\rho-\tfrac4{15}(\Delta_g\rho)^2+\tfrac{29}{240}\,\rho^2\Delta_g\rho+\tfrac{37}{240}\,\rho\,|\partial\rho|^2\\
+&\quad-\tfrac4{15}\big(\langle\partial\rho,\partial\Delta_g\rho\rangle+\langle\partial\Delta_g\rho,\partial\rho\rangle\big)-\tfrac7{80}|\nabla^2\rho|^2.
+\end{aligned}
+\]
+For $b_4$ the linear system has 9 equations
+in 8 unknowns, so the existence of a solution is itself a check; $b_3$ and $b_4$ were also confirmed by a high-precision
+numerical extraction for a non-homogeneous toric metric.
+
+\section{General formulas in any dimension}\label{sec:general}
+
+The experimental module \code{dimension\_n} gives $b_k$, the coefficients $b_{k,f}$ of
+$T_{f,p}(x,x)=\sum_kb_{k,f}\,p^{n-k}$, and the coefficients $C_k(f,g)$ of the star product, \emph{for every Kähler manifold
+of any dimension $n$} ($E$ trivial), in terms of the curvature. Its method is different from the rest of the package.
+\begin{enumerate}[nosep]
+\item \emph{Graphs.} In Kähler normal coordinates, every term of $b_k$ is a complete contraction of the derivatives
+  $\partial^\alpha\bar\partial^\beta\varphi(x_0)$, $|\alpha|,|\beta|\ge2$, that is, a directed graph (one vertex per factor, one edge per
+  contracted pair of indices). H.~Xu proved that $b_k=\sum_Gz(G)\,G$ \cite[Theorem~1.2]{Xu12a}, where $z(G)=-\det(A_G-I)/|\mathrm{Aut}\,G|$ for a
+  strongly connected graph with adjacency matrix $A_G$; for a disconnected graph $z$ is the product over the connected
+  components, divided by the number of permutations of isomorphic components, and $z(G)=0$ as soon as one component
+  is not strongly connected. Likewise, since $T_{f,p}(x,x)=P_p(x,x)\,(I_pf)(x)$, where $I_pf=\sum_jQ_jf\,p^{-j}$ is the
+  Berezin transform, $b_{k,f}=\sum_jb_{k-j}\,Q_jf$, and the $Q_j$ are given by pointed graphs \cite[Theorem~3.2]{Xu12b}, and $C_k(f,g)$ is given by Gammelgaard's formula in the form of \cite[Theorem~1.1]{Xu12c}.
+\item \emph{Curvature.} Each graph $G$ also defines a curvature invariant $I(G)$: the same contraction, with each vertex
+  replaced by a covariant derivative of the curvature tensor (or of $f$). Its value at the centre of Kähler normal
+  coordinates is computed by applying the covariant derivatives to the jets of $g^{-1}$, of the Christoffel symbols and of $R$
+  (Leibniz rule). Since $I(G)=\pm G+{}$(graphs with more vertices), the change of basis is triangular, and it is solved exactly.
+\end{enumerate}
+
+\paragraph{Notation.} The formulas are written in the notation of \cite[§0 and §3]{MM12}, which we recall.
+\begin{itemize}[nosep]
+\item $r^X$ is the scalar curvature of $g^{TX}$, $\Delta=-\sum_j(\nabla_{e_j}\nabla_{e_j}-\nabla_{\nabla_{e_j}e_j})$ the positive Laplacian
+  ($(e_j)$ a local orthonormal frame of $(TX,g^{TX})$), and $\Delta^a$ its $a$-th power, e.g.\ $\Delta^2r^X=\Delta(\Delta r^X)$.
+\item $\mathrm{Ric}_\omega=\mathrm{Ric}(J\cdot,\cdot)$ is the Ricci form, and $|R^{TX}|^2$, $|\mathrm{Ric}_\omega|^2$ are the squared norms of the curvature
+  tensor and of the Ricci form, as in \cite[(0.8)]{MM12}.
+\item $\langle\cdot,\cdot\rangle_\omega$ is the $\C$-bilinear pairing of forms induced by $g^{TX}$. It is applied to $\partial u$, $\bar\partial u$,
+  $\partial\bar\partial u$, $D^{1,0}\partial u$, $D^{0,1}\bar\partial u$ (with $u=r^X$, $f$ or $g$), to $\mathrm{Ric}_\omega$ and to $\partial f\wedge\bar\partial g$.
+  (In \cite{MM12} it only appears with $\mathrm{Ric}_\omega$ and forms built from the symbols; here it is also applied to forms
+  built from $r^X$, e.g.\ $\langle\mathrm{Ric}_\omega,\partial\bar\partial r^X\rangle_\omega$.)
+\item Invariants without a name are written with their components at $x_0$ in the coordinates of \cite[§3]{MM12}, in which
+  $h_{i\bar j}=g^{TX}(\partial_i,\partial_{\bar j})=\frac12\delta_{ij}$ at $x_0$. The components of the curvature are
+  $R_{i\bar jk\bar l}=-\partial_k\partial_{\bar l}h_{i\bar j}+h^{p\bar q}\,\partial_kh_{i\bar q}\,\partial_{\bar l}h_{p\bar j}$ (positive on $\CP^n$), and
+  $\mathrm{Ric}_{i\bar j}=2R_{i\bar jk\bar k}$, $r^X=8R_{i\bar ik\bar k}$. Each repeated pair of indices $(i,\bar i)$ is summed over. In these
+  coordinates $|dz_i|^2=2$, so each contracted pair contributes a factor 2 to a norm: $|R^{TX}|^2=16\sum|R_{i\bar jk\bar l}|^2$.
+\item \emph{The semicolon.} $T_{a\dots;\,m_1\dots m_p\,\bar n_1\dots\bar n_q}$ denotes the components of the covariant derivative
+  $\nabla_{\bar n_q}\cdots\nabla_{\bar n_1}\nabla_{m_p}\cdots\nabla_{m_1}T$ of a tensor $T$ (Levi-Civita connection of $g^{TX}$): the indices
+  before the semicolon are those of $T$, those after it are the derivatives, taken in the order in which they are written,
+  \emph{holomorphic derivatives first} (the order matters: exchanging $\nabla_m$ and $\nabla_{\bar n}$ produces curvature terms). For
+  instance $R_{i\bar jk\bar l;m\bar n}=(\nabla_{\bar n}\nabla_mR^{TX})_{i\bar jk\bar l}$ and $\mathrm{Ric}_{i\bar j;k}=(\nabla_k\mathrm{Ric})_{i\bar j}$. A function $u$
+  ($u=r^X$, $f$ or $g$) has no indices of its own, so all its indices come after the semicolon: $r^X_{;k\bar j}$ are the components
+  of $\nabla_{\bar j}\nabla_kr^X$, and $f_{;ij}$, $g_{;\bar i\bar j}$ those of $D^{1,0}\partial f$ and $D^{0,1}\bar\partial g$.
+\end{itemize}
+
+\paragraph{Bergman kernel.}
+\begin{align*}
+b_{1} &= \frac{1}{8 \pi}\, r^X \\[1mm]
+b_{2} &= \frac{1}{\pi^{2}}\Big(-\frac{1}{48}\, \Delta r^X +\frac{1}{128}\, (r^X)^{2} +\frac{1}{96}\, |R^{TX}|^2 -\frac{1}{24}\, |\mathrm{Ric}_\omega|^2\Big) \\[1mm]
+b_{3} &= \frac{1}{\pi^{3}}\Big(\frac{1}{512}\, \Delta^{2} r^X +\frac{1}{6}\, R_{i \bar k j \bar l;\bar m} R_{k \bar i l \bar j;m} -\frac{1}{4}\, \mathrm{Ric}_{j \bar k;\bar l} \mathrm{Ric}_{k \bar j;l} \\
+  &\qquad -\frac{3\sqrt{-1}}{128}\, \langle \mathrm{Ric}_\omega, \partial\bar\partial r^X\rangle_\omega -\frac{1}{384}\, r^X\, \Delta r^X +\frac{1}{3072}\, (r^X)^{3} \\
+  &\qquad +\frac{1}{3}\, R_{i \bar k j \bar l} R_{k \bar m l \bar p} R_{m \bar i p \bar j} -\frac{2}{3}\, R_{i \bar k j \bar m} R_{k \bar i l \bar p} R_{m \bar j p \bar l} +\frac{1}{2}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{m \bar j} \\
+  &\qquad -\frac{1}{6}\, \mathrm{Ric}_{j \bar k} \mathrm{Ric}_{k \bar m} \mathrm{Ric}_{m \bar j} +\frac{1}{768}\, r^X\, |R^{TX}|^2 -\frac{1}{192}\, r^X\, |\mathrm{Ric}_\omega|^2\Big)
+\end{align*}
+$b_1$ is \cite[Theorem~4.1.2]{MM07} and $b_2$ is, term by term, \cite[(0.8)]{MM12}. $b_3$ agrees with the formulas of Lu
+\cite{Lu00} and Engliš \cite{Eng00} (compared in graphs); since the basis of invariants is fixed by a rule rather than chosen,
+individual coefficients may differ from theirs (for instance $\langle\mathrm{Ric}_\omega,\partial\bar\partial r^X\rangle_\omega$ appears instead of
+$\mathrm{Ric}_{i\bar j}\mathrm{Ric}_{j\bar i;k\bar k}$), while the sums agree. The formula for $b_4$ (57 terms) is given in
+Appendix~\ref{app:formulas}; Xu gives its expansion in graphs \cite{Xu12a}, and we have not found it written in terms of the
+curvature in arbitrary dimension in the literature.
+
+\paragraph{Toeplitz operators.}
+\begin{align*}
+b_{1,f} &= \frac{1}{\pi}\Big(-\frac{1}{4}\, \Delta f +\frac{1}{8}\, r^X\, f\Big) \\[1mm]
+b_{2,f} &= \frac{1}{\pi^{2}}\Big(\frac{1}{32}\, \Delta^{2} f -\frac{1}{48}\, \Delta r^X\, f -\frac{\sqrt{-1}}{8}\, \langle \mathrm{Ric}_\omega, \partial\bar\partial f\rangle_\omega -\frac{1}{32}\, r^X\, \Delta f \\
+  &\qquad +\frac{1}{128}\, (r^X)^{2}\, f +\frac{1}{96}\, |R^{TX}|^2\, f -\frac{1}{24}\, |\mathrm{Ric}_\omega|^2\, f\Big)
+\end{align*}
+These are, term by term, \cite[(0.13) and (0.14)]{MM12} with $E$ trivial. $b_{3,f}$ (29 terms) is in Appendix~\ref{app:formulas}.
+
+\paragraph{Star product.} $f$ is only differentiated in holomorphic directions and $g$ in antiholomorphic ones.
+\begin{align*}
+C_{1}(f,g) &= -\frac{1}{2 \pi}\, \langle \partial f, \bar\partial g\rangle_\omega \\[1mm]
+C_{2}(f,g) &= \frac{1}{\pi^{2}}\Big(\frac{1}{8}\, \langle D^{1,0}\partial f, D^{0,1}\bar\partial g\rangle_\omega +\frac{\sqrt{-1}}{4}\, \langle \mathrm{Ric}_\omega, \partial f\wedge \bar\partial g\rangle_\omega\Big) \\[1mm]
+C_{3}(f,g) &= \frac{1}{\pi^{3}}\Big(-\frac{1}{6}\, f_{;i j k} g_{;\bar i \bar j \bar k} -\frac{1}{2}\, R_{k \bar i l \bar j} f_{;i j} g_{;\bar k \bar l} -\frac{1}{2}\, \mathrm{Ric}_{j \bar i;k} f_{;i} g_{;\bar j \bar k} -\frac{1}{2}\, \mathrm{Ric}_{k \bar i;\bar j} f_{;i j} g_{;\bar k} \\
+  &\qquad -\mathrm{Ric}_{k \bar j} f_{;i j} g_{;\bar i \bar k} -\mathrm{Ric}_{j \bar l} \mathrm{Ric}_{l \bar i} f_{;i} g_{;\bar j}\Big)
+\end{align*}
+$C_1$ and $C_2$ are, term by term, \cite[(0.20) and (0.21)]{MM12} with $E$ trivial; $C_4$ (23 terms) is in
+Appendix~\ref{app:formulas}.
+
+\paragraph{Size, time and checks.} Table~\ref{tab:general} gives the number of terms and the computing times (same machine as
+Table~\ref{tab:times}; the formulas were computed one after the other in a single session, sharing intermediate results).
+Besides the comparisons with the published formulas above, the formulas are checked against $\CP^n$ for \emph{every} $n$
+($b_1,\dots,b_5$ give $P_p(x,x)=(p+1)\cdots(p+n)$; both sides are polynomials in $n$), and, for $k\le2$, the displayed formulas are
+read back and evaluated term by term on a random metric in arbitrary coordinates, against the Ma--Marinescu algorithm of the
+package.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+$k$ & 1 & 2 & 3 & 4 & 5 & 6 \\ \midrule
+$b_k$: terms (time) & 1 & 4 & 12 & 57 (0.1 s) & 358 (2.1 s) & 3248 (67 s) \\
+$b_{k,f}$: terms (time) & 2 & 7 & 29 & 177 & 1388 (2.1 s) & -- \\
+$C_k(f,g)$: terms & 1 & 2 & 6 & 23 & 103 & -- \\
+\bottomrule
+\end{tabular}
+\caption{General formulas: number of terms (and computing time when it exceeds 0.1 s).}\label{tab:general}
+\end{table}
+
+\section{Limitations and outlook}
+The program treats Kähler metrics given by a Kähler potential; the symplectic case of \cite{MM07} (Chapter 8), where the
+operators $\Oc_r$ have no closed form of the type \eqref{eq:Lt-holo}, is not implemented. The identification
+$b_k(x_0)=J_{2k}(0,0)$ in holomorphic coordinates, and its off-diagonal version used for Toeplitz kernels, are sketched rather
+than proved in full, and rely on the checks above. Costs grow quickly with the dimension (Table~\ref{tab:times}). The general formulas of Section~\ref{sec:general} are
+restricted to $E$ trivial. A natural extension is the computation of
+equivariant Bergman kernels.
+
+\section{Conclusion}
+The kernel calculus of Ma and Marinescu reduces the asymptotic expansion of Bergman and Toeplitz kernels to finite algebra
+on kernels of the form polynomial$\times$Gaussian. Three ingredients make this algebra effective: the normal form of
+Proposition~\ref{prop:nf}, the Wick formula of Lemma~\ref{lem:wick} and the recursion of Proposition~\ref{prop:rec}. Together
+with the holomorphic form \eqref{eq:Lt-holo} of the rescaled operator and exact arithmetic, they give a program that
+computes $b_k$, $b_{k,f}$ and $C_k(f,g)$ at a point exactly, to orders that are out of reach by hand, and that serves as an
+independent check of closed formulas such as those of Section~\ref{sec:general}. Every result reported here was compared with an
+independent computation (Section~\ref{sec:validation}).
+
+\section{Use of artificial intelligence and author contributions}\label{sec:ai}
+The library was designed and written with the help of an AI system, Anthropic's Claude (used through the Claude Code
+software), in September and October 2026. We describe the respective roles of the author and of the AI system.
+
+\paragraph{Contributions of the author.}
+\begin{itemize}[nosep]
+\item \emph{Development strategy.} The decision to work out the algorithm first on explicit examples (such as
+  $\CP^1$ and radial metrics, where exact answers are known) and only then to pass to the general case.
+\item \emph{Technical choices.} The choice of FLINT, through \code{python-flint}, to increase the speed of the exact
+  computations; the choice to add a SageMath interface once the program had been written in plain Python.
+\item \emph{Testing.} Running and testing the code, and checking that it executes correctly (tests of compilation and
+  execution).
+\item \emph{Guidance of the AI system} throughout the development, in an iterative dialogue: specification of each step,
+  review of the results, requests for corrections.
+\item \emph{Verifiability.} The request for a detailed documentation (a wiki) and for a step-by-step lab worksheet, in
+  order to be able to redo and verify the whole code oneself; the request for Jupyter notebooks containing the tests
+  together with detailed explanations.
+\item \emph{Readability of the output.} The adjustment of the SageMath output so that it states explicitly the data of
+  each computation (the manifold, the line bundle, the metric, the auxiliary bundle).
+\end{itemize}
+
+\paragraph{Contributions of the AI system.}
+\begin{itemize}[nosep]
+\item \emph{Code.} The source code of the package and of its tests (about 6\,600 and 3\,200 lines of Python) was written
+  by the AI system, following the author's instructions. Of the 75 commits of the repository at the time of writing, 67
+  are marked as co-authored by the AI system.
+\item \emph{Mathematics.} The reformulations used by the algorithms (uniqueness of the normal form, the recursion of
+  Proposition~\ref{prop:rec}, the holomorphic form \eqref{eq:Lt-holo} of the rescaled operator, the off-diagonal
+  computation of $C_k$) and their written proofs were produced in the same dialogue, largely by the AI system.
+  [The author should state here which proofs were checked by hand.]
+\item \emph{Documentation.} The wiki, the lab worksheet, the notebooks and the first draft of this article were
+  written by the AI system at the author's request.
+\end{itemize}
+
+\paragraph{Verification.} Because the code was not written by a human, the trust placed in the results rests on
+independent checks (Section~\ref{sec:validation}), each comparing the output with a computation that does not use the
+code under test. In addition, to obtain full human control, the author is re-implementing the whole package
+independently, from the lab worksheet, and comparing the results with those of the present version (planned
+completion: January 2027).
+
+All mathematical statements, results and claims in this paper are the responsibility of the author.
+
+\paragraph{Acknowledgments.} [To be completed by the author.]
+
+\paragraph{Code availability.} [The repository will be made public, with a licence and a citation file, at the address
+\url{https://github.com/seldon39/KernelCalculusProject}; to be completed before submission.]
+
+\appendix
+\section{The longer general formulas}\label{app:formulas}
+In the notation of Section~\ref{sec:general}.
+\begin{align*}
+b_{4} &= \frac{1}{\pi^{4}}\Big(-\frac{1}{7680}\, \Delta^{3} r^X +\frac{1}{4608}\, (\Delta r^X)^{2} +\frac{1}{20}\, R_{i \bar k j \bar l;\bar m \bar p} R_{k \bar i l \bar j;m p} \\
+  &\qquad -\frac{1}{48}\, R_{i \bar k j \bar l} r^X_{;k l \bar i \bar j} +\frac{2}{45}\, R_{i \bar l j \bar m;k \bar p} R_{l \bar i m \bar j;p \bar k} +\frac{7}{1920}\, \langle \partial\bar\partial r^X, \partial\bar\partial r^X\rangle_\omega \\
+  &\qquad -\frac{1}{10}\, \mathrm{Ric}_{j \bar k;\bar l \bar m} \mathrm{Ric}_{k \bar j;l m} -\frac{1}{15}\, \mathrm{Ric}_{j \bar k;\bar l} r^X_{;k l \bar j} -\frac{1}{20}\, \mathrm{Ric}_{j \bar k} r^X_{;k p \bar j \bar p} \\
+  &\qquad -\frac{1}{10}\, \mathrm{Ric}_{j \bar l;k \bar m} \mathrm{Ric}_{l \bar j;m \bar k} -\frac{1}{15}\, \mathrm{Ric}_{j \bar l;k} r^X_{;l \bar j \bar k} +\frac{1}{4096}\, r^X\, \Delta^{2} r^X \\
+  &\qquad -\frac{1}{6144}\, (r^X)^{2}\, \Delta r^X +\frac{1}{24}\, R_{i \bar k j \bar l} R_{k \bar i l \bar j;\bar m} r^X_{;m} +\frac{7}{15}\, R_{i \bar k j \bar l} R_{k \bar m l \bar p;\bar q} R_{m \bar i p \bar j;q} \\
+  &\qquad +\frac{3}{5}\, R_{i \bar k j \bar m;\bar p} \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{m \bar j;p} -\frac{12}{5}\, R_{i \bar k j \bar m} R_{k \bar i l \bar p;\bar q} R_{m \bar j p \bar l;q} \\
+  &\qquad +\frac{2}{15}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i;\bar j} r^X_{;m} +\frac{6}{5}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i;\bar p} \mathrm{Ric}_{m \bar j;p} +\frac{4}{15}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i} r^X_{;m \bar j} \\
+  &\qquad +\frac{1}{5}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar p} \mathrm{Ric}_{m \bar i;p \bar j} +\frac{3}{5}\, R_{i \bar l j \bar p;k} \mathrm{Ric}_{l \bar i} \mathrm{Ric}_{p \bar j;\bar k} \\
+  &\qquad +\frac{4}{5}\, R_{i \bar m j \bar p} R_{k \bar i l \bar j;\bar q} R_{m \bar k p \bar l;q} -\frac{2}{15}\, R_{i \bar m j \bar p} R_{k \bar i l \bar q} R_{m \bar j p \bar k;q \bar l} -\frac{2}{5}\, R_{i \bar m j \bar p} \mathrm{Ric}_{l \bar i;\bar j} \mathrm{Ric}_{m \bar l;p} \\
+  &\qquad -\frac{1}{5}\, R_{i \bar m j \bar p} \mathrm{Ric}_{l \bar i} \mathrm{Ric}_{m \bar j;p \bar l} -\frac{1}{4608}\, \Delta r^X\, |R^{TX}|^2 \\
+  &\qquad +\frac{1}{1152}\, \Delta r^X\, |\mathrm{Ric}_\omega|^2 +\frac{1}{20}\, \mathrm{Ric}_{j \bar k} \mathrm{Ric}_{k \bar j;\bar m} r^X_{;m} \\
+  &\qquad -\frac{2}{5}\, \mathrm{Ric}_{j \bar k} \mathrm{Ric}_{k \bar m;\bar p} \mathrm{Ric}_{m \bar j;p} -\frac{1}{5}\, \mathrm{Ric}_{j \bar m} \mathrm{Ric}_{l \bar j;\bar p} \mathrm{Ric}_{m \bar l;p} \\
+  &\qquad -\frac{1}{24}\, \mathrm{Ric}_{j \bar m} \mathrm{Ric}_{l \bar j} r^X_{;m \bar l} +\frac{1}{5}\, \mathrm{Ric}_{j \bar m} \mathrm{Ric}_{l \bar p} \mathrm{Ric}_{m \bar j;p \bar l} \\
+  &\qquad -\frac{3\sqrt{-1}}{1024}\, r^X\, \langle \mathrm{Ric}_\omega, \partial\bar\partial r^X\rangle_\omega +\frac{1}{48}\, r^X\, R_{i \bar k j \bar l;\bar m} R_{k \bar i l \bar j;m} \\
+  &\qquad -\frac{1}{32}\, r^X\, \mathrm{Ric}_{j \bar k;\bar l} \mathrm{Ric}_{k \bar j;l} +\frac{1}{12288}\, (r^X)^{2}\, |R^{TX}|^2 \\
+  &\qquad -\frac{1}{3072}\, (r^X)^{2}\, |\mathrm{Ric}_\omega|^2 +\frac{1}{98304}\, (r^X)^{4} \\
+  &\qquad +\frac{1}{18432}\, (|R^{TX}|^2)^{2} +\frac{1}{1152}\, (|\mathrm{Ric}_\omega|^2)^{2} \\
+  &\qquad -\frac{2}{5}\, R_{i \bar k j \bar l} R_{k \bar i l \bar m} \mathrm{Ric}_{m \bar q} \mathrm{Ric}_{q \bar j} +\frac{4}{5}\, R_{i \bar k j \bar l} R_{k \bar m l \bar q} \mathrm{Ric}_{m \bar i} \mathrm{Ric}_{q \bar j} \\
+  &\qquad -\frac{92}{45}\, R_{i \bar k j \bar m} R_{k \bar i l \bar p} R_{m \bar q p \bar s} R_{q \bar j s \bar l} -\frac{2}{5}\, R_{i \bar k j \bar m} R_{k \bar i l \bar q} \mathrm{Ric}_{m \bar l} \mathrm{Ric}_{q \bar j} \\
+  &\qquad +\frac{28}{45}\, R_{i \bar k j \bar m} R_{k \bar p l \bar q} R_{m \bar i p \bar s} R_{q \bar j s \bar l} +\frac{4}{5}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{m \bar q} \mathrm{Ric}_{q \bar j} \\
+  &\qquad -\frac{6}{5}\, R_{i \bar k j \bar q} R_{k \bar i l \bar m} \mathrm{Ric}_{m \bar l} \mathrm{Ric}_{q \bar j} +\frac{11}{20}\, R_{i \bar m j \bar p} R_{k \bar q l \bar s} R_{m \bar k p \bar l} R_{q \bar i s \bar j} \\
+  &\qquad +\frac{6}{5}\, R_{i \bar m j \bar q} R_{k \bar p l \bar s} R_{m \bar i p \bar k} R_{q \bar j s \bar l} +\frac{2}{9}\, R_{i \bar q j \bar s} R_{k \bar m l \bar p} R_{m \bar i p \bar k} R_{q \bar j s \bar l} \\
+  &\qquad -\frac{3}{20}\, \mathrm{Ric}_{j \bar m} \mathrm{Ric}_{l \bar q} \mathrm{Ric}_{m \bar l} \mathrm{Ric}_{q \bar j} +\frac{1}{24}\, r^X\, R_{i \bar k j \bar l} R_{k \bar m l \bar p} R_{m \bar i p \bar j} \\
+  &\qquad -\frac{1}{12}\, r^X\, R_{i \bar k j \bar m} R_{k \bar i l \bar p} R_{m \bar j p \bar l} +\frac{1}{16}\, r^X\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{m \bar j} \\
+  &\qquad -\frac{1}{48}\, r^X\, \mathrm{Ric}_{j \bar k} \mathrm{Ric}_{k \bar m} \mathrm{Ric}_{m \bar j} -\frac{1}{2304}\, |R^{TX}|^2\, |\mathrm{Ric}_\omega|^2\Big)
+\end{align*}
+\begin{align*}
+b_{3,f} &= \frac{1}{\pi^{3}}\Big(-\frac{1}{384}\, \Delta^{3} f -\frac{1}{6}\, R_{k \bar i l \bar j} f_{;i j \bar k \bar l} +\frac{1}{192}\, \Delta r^X\, \Delta f +\frac{1}{512}\, \Delta^{2} r^X\, f \\
+  &\qquad +\frac{1}{24}\, \langle \partial\bar\partial r^X, \partial\bar\partial f\rangle_\omega -\frac{1}{3}\, \mathrm{Ric}_{j \bar i;k} f_{;i \bar j \bar k} -\frac{1}{3}\, \mathrm{Ric}_{k \bar i;\bar j} f_{;i j \bar k} -\frac{1}{2}\, \mathrm{Ric}_{k \bar j} f_{;i j \bar i \bar k} \\
+  &\qquad +\frac{1}{256}\, r^X\, \Delta^{2} f -\frac{1}{512}\, (r^X)^{2}\, \Delta f +\frac{1}{6}\, R_{i \bar k j \bar l;\bar m} R_{k \bar i l \bar j;m}\, f \\
+  &\qquad +\frac{2}{3}\, R_{j \bar i k \bar l} \mathrm{Ric}_{l \bar j;\bar k} f_{;i} +\frac{4}{3}\, R_{j \bar i k \bar l} \mathrm{Ric}_{l \bar k} f_{;i \bar j} +\frac{1}{3}\, R_{j \bar l k \bar m} R_{l \bar i m \bar j;\bar k} f_{;i} \\
+  &\qquad -\frac{1}{4}\, \mathrm{Ric}_{j \bar k;\bar l} \mathrm{Ric}_{k \bar j;l}\, f +\frac{1}{6}\, \mathrm{Ric}_{j \bar l} \mathrm{Ric}_{l \bar i} f_{;i \bar j} +\frac{1}{2}\, \mathrm{Ric}_{k \bar l} \mathrm{Ric}_{l \bar i;\bar k} f_{;i} \\
+  &\qquad -\frac{3\sqrt{-1}}{128}\, \langle \mathrm{Ric}_\omega, \partial\bar\partial r^X\rangle_\omega\, f -\frac{\sqrt{-1}}{64}\, r^X\, \langle \mathrm{Ric}_\omega, \partial\bar\partial f\rangle_\omega -\frac{1}{384}\, r^X\, \Delta r^X\, f \\
+  &\qquad -\frac{1}{384}\, |R^{TX}|^2\, \Delta f +\frac{1}{96}\, |\mathrm{Ric}_\omega|^2\, \Delta f +\frac{1}{3072}\, (r^X)^{3}\, f \\
+  &\qquad +\frac{1}{3}\, R_{i \bar k j \bar l} R_{k \bar m l \bar p} R_{m \bar i p \bar j}\, f -\frac{2}{3}\, R_{i \bar k j \bar m} R_{k \bar i l \bar p} R_{m \bar j p \bar l}\, f \\
+  &\qquad +\frac{1}{2}\, R_{i \bar k j \bar m} \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{m \bar j}\, f -\frac{1}{6}\, \mathrm{Ric}_{j \bar k} \mathrm{Ric}_{k \bar m} \mathrm{Ric}_{m \bar j}\, f \\
+  &\qquad +\frac{1}{768}\, r^X\, |R^{TX}|^2\, f -\frac{1}{192}\, r^X\, |\mathrm{Ric}_\omega|^2\, f\Big)
+\end{align*}
+\begin{align*}
+C_{4}(f,g) &= \frac{1}{\pi^{4}}\Big(\frac{1}{24}\, f_{;i j k l} g_{;\bar i \bar j \bar k \bar l} +\frac{1}{6}\, R_{k \bar i l \bar j;m} f_{;i j} g_{;\bar k \bar l \bar m} +\frac{1}{6}\, R_{l \bar i m \bar j;\bar k} f_{;i j k} g_{;\bar l \bar m} \\
+  &\qquad +\frac{1}{2}\, R_{l \bar j m \bar k} f_{;i j k} g_{;\bar i \bar l \bar m} +\frac{1}{6}\, \mathrm{Ric}_{j \bar i;k l} f_{;i} g_{;\bar j \bar k \bar l} +\frac{1}{4}\, \mathrm{Ric}_{k \bar i;l \bar j} f_{;i j} g_{;\bar k \bar l} \\
+  &\qquad +\frac{1}{2}\, \mathrm{Ric}_{k \bar j;l} f_{;i j} g_{;\bar i \bar k \bar l} +\frac{1}{6}\, \mathrm{Ric}_{l \bar i;\bar j \bar k} f_{;i j k} g_{;\bar l} +\frac{1}{2}\, \mathrm{Ric}_{l \bar j;\bar k} f_{;i j k} g_{;\bar i \bar l} \\
+  &\qquad +\frac{1}{2}\, \mathrm{Ric}_{l \bar k} f_{;i j k} g_{;\bar i \bar j \bar l} +\frac{1}{2}\, R_{j \bar l k \bar m} \mathrm{Ric}_{l \bar i;m} f_{;i} g_{;\bar j \bar k} +\frac{1}{2}\, R_{k \bar i l \bar j} \mathrm{Ric}_{m \bar k;\bar l} f_{;i j} g_{;\bar m} \\
+  &\qquad +R_{k \bar i l \bar j} \mathrm{Ric}_{m \bar l} f_{;i j} g_{;\bar k \bar m} +\frac{1}{2}\, R_{k \bar i l \bar m} \mathrm{Ric}_{m \bar j} f_{;i j} g_{;\bar k \bar l} +\frac{1}{2}\, R_{k \bar m l \bar p} R_{m \bar i p \bar j} f_{;i j} g_{;\bar k \bar l} \\
+  &\qquad +\frac{1}{2}\, \mathrm{Ric}_{j \bar l;\bar m} \mathrm{Ric}_{l \bar i;m} f_{;i} g_{;\bar j} +\mathrm{Ric}_{j \bar m} \mathrm{Ric}_{l \bar i;m} f_{;i} g_{;\bar j \bar l} +\frac{1}{2}\, \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{l \bar k;m} f_{;i} g_{;\bar l \bar m} \\
+  &\qquad +\frac{1}{2}\, \mathrm{Ric}_{k \bar i} \mathrm{Ric}_{m \bar j} f_{;i j} g_{;\bar k \bar m} +\frac{1}{2}\, \mathrm{Ric}_{k \bar m} \mathrm{Ric}_{m \bar i;\bar j} f_{;i j} g_{;\bar k} +\mathrm{Ric}_{k \bar m} \mathrm{Ric}_{m \bar j} f_{;i j} g_{;\bar i \bar k} \\
+  &\qquad +\mathrm{Ric}_{l \bar i} \mathrm{Ric}_{m \bar j;\bar l} f_{;i j} g_{;\bar m} +\mathrm{Ric}_{j \bar p} \mathrm{Ric}_{m \bar i} \mathrm{Ric}_{p \bar m} f_{;i} g_{;\bar j}\Big)
+\end{align*}
+
+\begin{thebibliography}{MM12}\small
+\bibitem[Bar18]{Bar18} T.~Barron, \emph{Toeplitz Operators on Kähler Manifolds}, SpringerBriefs in Mathematics, Springer, 2018.
+\bibitem[BMS94]{BMS94} M.~Bordemann, E.~Meinrenken, M.~Schlichenmaier, Toeplitz quantization of Kähler manifolds and
+  $gl(N)$, $N\to\infty$ limits, \emph{Comm. Math. Phys.} 165 (1994), 281--296.
+\bibitem[Cat99]{Cat99} D.~Catlin, The Bergman kernel and a theorem of Tian, in: \emph{Analysis and Geometry in Several
+  Complex Variables} (Katata, 1997), Birkhäuser, 1999, 1--23.
+\bibitem[DK10]{DK10} M.~R.~Douglas, S.~Klevtsov, Bergman kernel from path integral, \emph{Comm. Math. Phys.} 293 (2010), 205--230.
+\bibitem[Don01]{Don01} S.~K.~Donaldson, Scalar curvature and projective embeddings, I, \emph{J. Differential Geom.} 59 (2001), 479--522.
+\bibitem[Eng00]{Eng00} M.~Engliš, The asymptotics of a Laplace integral on a Kähler manifold, \emph{J. reine angew. Math.} 528 (2000), 1--39.
+\bibitem[FLINT]{flint} The FLINT team, \emph{FLINT: Fast Library for Number Theory}, \url{https://flintlib.org}; python-flint, \url{https://github.com/flintlib/python-flint}.
+\bibitem[Gam14]{Gam14} N.~L.~Gammelgaard, A universal formula for deformation quantization on Kähler manifolds,
+  \emph{Adv. Math.} (2014), arXiv:1005.2094.
+\bibitem[KS01]{KS01} A.~V.~Karabegov, M.~Schlichenmaier, Identification of Berezin--Toeplitz deformation quantization,
+  \emph{J. reine angew. Math.} 540 (2001), 49--76.
+\bibitem[Lu00]{Lu00} Z.~Lu, On the lower order terms of the asymptotic expansion of Tian--Yau--Zelditch,
+  \emph{Amer. J. Math.} 122 (2000), 235--273.
+\bibitem[MM07]{MM07} X.~Ma, G.~Marinescu, \emph{Holomorphic Morse Inequalities and Bergman Kernels}, Progress in
+  Mathematics 254, Birkhäuser, 2007.
+\bibitem[MM12]{MM12} X.~Ma, G.~Marinescu, Berezin--Toeplitz quantization on Kähler manifolds, \emph{J. reine angew. Math.}
+  662 (2012), 1--56.
+\bibitem[Sage]{sage} The Sage Developers, \emph{SageMath, the Sage Mathematics Software System}, \url{https://www.sagemath.org}.
+\bibitem[Tia90]{Tian90} G.~Tian, On a set of polarized Kähler metrics on algebraic manifolds, \emph{J. Differential Geom.}
+  32 (1990), 99--130.
+\bibitem[Xu12a]{Xu12a} H.~Xu, A closed formula for the asymptotic expansion of the Bergman kernel, \emph{Comm. Math. Phys.}
+  314 (2012), arXiv:1103.3060.
+\bibitem[Xu12b]{Xu12b} H.~Xu, An explicit formula for the Berezin star product, \emph{Lett. Math. Phys.} 101 (2012), arXiv:1103.4175.
+\bibitem[Xu12c]{Xu12c} H.~Xu, On a formula of Gammelgaard for Berezin--Toeplitz quantization, arXiv:1204.2259.
+\bibitem[Zel98]{Zel98} S.~Zelditch, Szegő kernels and a theorem of Tian, \emph{Int. Math. Res. Notices} 1998, no.~6, 317--331.
+\end{thebibliography}
+
+\end{document}
