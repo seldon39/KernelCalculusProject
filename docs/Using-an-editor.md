@@ -1,6 +1,6 @@
 # Using the program from a Python editor
 
-This page explains step by step how to compute coefficients $b_k$ from an editor
+This page explains step by step how to compute coefficients $`b_k`$ from an editor
 (VS Code, Spyder, PyCharm) or a Jupyter notebook. No advanced knowledge of
 Python is needed. The words *terminal*, *interpreter*, *virtual environment*, *package*,
 *notebook* are explained in the [Glossary](Glossary.md); the Python notions used in the
@@ -62,7 +62,7 @@ python-flint is available for Python 3.10 to 3.14 (Intel Macs and Apple Silicon)
 
 **Tip (interactive mode).** Select a few lines then press `Shift+Enter`: they
 run in an interactive window, where you can then type other commands
-(for example change $k$ and rerun a single line).
+(for example change $`k`$ and rerun a single line).
 
 ## 3. With Spyder (Anaconda)
 
@@ -127,38 +127,38 @@ print(to_sympy(M, b2))     # 4*(4*c**4 + 13*pi*c**2 + 9*pi**2)/pi**6
 ```
 
 Here `z1, z2, zb1, zb2 = M.z[0], M.z[1], M.zb[0], M.zb[1]` gives short names to the variables
-$z_1,z_2,\bar z_1,\bar z_2$ (Python indices start at 0); `M.par["c"]` is the parameter $c$
-declared in `parameters=["c"]`. The potential is real: $c\,z_1^2\bar z_2$ comes with its
-conjugate $c\,z_2\bar z_1^2$ ($c$ is a real parameter).
+$`z_1,z_2,\bar z_1,\bar z_2`$ (Python indices start at 0); `M.par["c"]` is the parameter $`c`$
+declared in `parameters=["c"]`. The potential is real: $`c\,z_1^2\bar z_2`$ comes with its
+conjugate $`c\,z_2\bar z_1^2`$ ($`c`$ is a real parameter).
 
 ### The rules to follow
 
 | Rule | Why | What happens otherwise |
 |---|---|---|
 | **Use the Python of the environment** where `kernelcalculus` is installed | Python only knows the packages installed in the active environment | `ModuleNotFoundError: No module named 'kernelcalculus'` |
-| **The quadratic part of φ is $\pi\lvert z\rvert^2$**: $\psi$ starts at degree 3 | The program assumes $g^{TX}(x_0)$ standard and $a_j = 2\pi$ | `ValueError: ψ must be O(\|z\|³)` |
-| **ψ is real**: each monomial $c\,z^a\bar z^b$ comes with $\bar c\,z^b\bar z^a$ (conjugate coefficient; see [Computing b_k](Computing-bk.md) for complex coefficients) | A Kähler potential is real | `ValueError: ψ must be real` |
-| **Enough Taylor terms**: for $b_k$, the degrees $\le 2k+2$ | Higher degrees do not contribute to $b_k$ | No error, but a result for another (truncated) potential |
+| **The quadratic part of φ is $`\pi\lvert z\rvert^2`$**: $`\psi`$ starts at degree 3 | The program assumes $`g^{TX}(x_0)`$ standard and $`a_j = 2\pi`$ | `ValueError: ψ must be O(\|z\|³)` |
+| **ψ is real**: each monomial $`c\,z^a\bar z^b`$ comes with $`\bar c\,z^b\bar z^a`$ (conjugate coefficient; see [Computing b_k](Computing-bk.md) for complex coefficients) | A Kähler potential is real | `ValueError: ψ must be real` |
+| **Enough Taylor terms**: for $`b_k`$, the degrees $`\le 2k+2`$ | Higher degrees do not contribute to $`b_k`$ | No error, but a result for another (truncated) potential |
 | **Declare the parameters** in `kahler_model(..., parameters=[...])` | flint must know all the variables in advance | `KeyError` on `M.par[...]` |
 | **Exact fractions**: `flint.fmpq(1, 3)`, or `x / 3` with `x` a polynomial | `1/3` and `0.5` are floating-point numbers (floats); beware, `1/3*s**3` is a float times `s**3`, whereas `s**3/3` is exact | `TypeError: unsupported operand type(s) for *: 'float' and '…fmpq_mpoly'` |
 
-**Normalizing a potential.** If the quadratic part is $\lambda|z|^2$ with $\lambda\ne\pi$,
-change coordinates $z = \sqrt{\pi/\lambda}\,u$ (in dimension 1). The purely
-holomorphic or antiholomorphic terms (without $\bar z$ or without $z$) can be left: the
+**Normalizing a potential.** If the quadratic part is $`\lambda|z|^2`$ with $`\lambda\ne\pi`$,
+change coordinates $`z = \sqrt{\pi/\lambda}\,u`$ (in dimension 1). The purely
+holomorphic or antiholomorphic terms (without $`\bar z`$ or without $`z`$) can be left: the
 program ignores them (they do not change the metric).
 
 ### Reading the result
 
-- Without `to_sympy`: a polynomial in `pi` and `ipi` (= $1/\pi$); for example, for the potential
+- Without `to_sympy`: a polynomial in `pi` and `ipi` (= $`1/\pi`$); for example, for the potential
   above, `print(kahler_bergman_coefficient(M, psi, 1))` displays `2*ipi^3*c^2 + 4*ipi^2`,
-  that is $b_1=\frac{2c^2}{\pi^3}+\frac4{\pi^2}$. Powers are written `^` in this display, but
+  that is $`b_1=\frac{2c^2}{\pi^3}+\frac4{\pi^2}`$. Powers are written `^` in this display, but
   `**` in Python commands.
-- With `to_sympy(M, result)`: a SymPy expression with the true $\pi$, which can be
+- With `to_sympy(M, result)`: a SymPy expression with the true $`\pi`$, which can be
   simplified, evaluated (`.subs(...)`, `.evalf()`), or exported with `to_latex(M, result)`.
 
 ### Typical computation times
 
-From less than a second ($b_2$, $b_3$ in dimension 1) to about a minute ($b_3$ in dimension 2, arbitrary potential):
+From less than a second ($`b_2`$, $`b_3`$ in dimension 1) to about a minute ($`b_3`$ in dimension 2, arbitrary potential):
 see the table in [Computing b_k](Computing-bk.md), §5. Many parameters make the computation longer than numerical
 coefficients.
 
@@ -175,5 +175,5 @@ see [Worked examples](Examples.md).
 | `TypeError: unsupported operand type(s) … 'float' …` or `… contains a floating-point number` | A floating-point number (`0.5`, `1/3`, `math.pi`) | Write `x/3`, `flint.fmpq(1, 3)`, `M.pi` |
 | `TypeError: psi must be built from the variables of THIS model M`, `IncompatibleContextError` | `z`, `zb`… come from an old model `M` (you redid `M = kahler_model(...)` with other parameters) | After each `kahler_model`, recompute `z, zb = M.z[0], M.zb[0]`, then `psi` |
 | `NameError: name 'c' is not defined` | You wrote `c` without defining it | Declare `parameters=["c"]`, then `c = M.par["c"]` |
-| `IndexError: tuple index out of range` | `M.z[1]` in dimension 1 | Indices start at 0: in dimension $n$, `M.z[0]` … `M.z[n-1]` |
-| Very long computation | $k$ or $n$ too large, or many parameters | Start with a small $k$; use numerical coefficients |
+| `IndexError: tuple index out of range` | `M.z[1]` in dimension 1 | Indices start at 0: in dimension $`n`$, `M.z[0]` … `M.z[n-1]` |
+| Very long computation | $`k`$ or $`n`$ too large, or many parameters | Start with a small $`k`$; use numerical coefficients |

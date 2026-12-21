@@ -16,7 +16,7 @@ The commands have English names; the French names still work (see [Glossary](Glo
 
 **Counting from 0.** Python numbers the elements of a list or a tuple **starting from 0**:
 `L[0]` is the first element. Throughout the program, the index `i` in the code therefore corresponds to
-the mathematical index $i+1$: `M.z[0]` is $z_1$, `b(1)` is $b_2$.
+the mathematical index $`i+1`$: `M.z[0]` is $`z_1`$, `b(1)` is $`b_2`$.
 
 **Exact numbers.** In Python, `1/3` and `0.5` are **floating-point numbers** (floats), which are approximate. The program
 only computes with **exact fractions**:
@@ -39,7 +39,7 @@ z, zb, pi = M.z[0], M.zb[0], M.pi      # three assignments in one line
 A function can have **default arguments**: `def product(self, f, g, k, degree=0)`. You can
 then omit `degree` (it is 0), or give it **by name** (a *keyword argument*): `X.product(f, g, 1, degree=2)`. The
 special value `None` means "nothing": `KahlerExpansion(M, psi, HE=None)` means "no
-bundle $E$". It is tested with `if HE is None:`.
+bundle $`E`$". It is tested with `if HE is None:`.
 
 ## 3. Reading an error message
 
@@ -91,7 +91,7 @@ for alpha, G in kernel.items():   # loop over the (key, value) pairs
 ```
 
 In the program, **a kernel is a dictionary** `{α : G_α}` representing
-$\sum_\alpha b^\alpha(G_\alpha P)$. A missing key means "zero coefficient": only what is
+$`\sum_\alpha b^\alpha(G_\alpha P)`$. A missing key means "zero coefficient": only what is
 nonzero is stored (*sparse* representation). `d.setdefault(key, value)` returns `d[key]`, creating it with
 `value` if it does not exist. `d.pop(key, None)` removes the key if it exists.
 
@@ -103,7 +103,7 @@ of the program that act on kernels (`multiply_z`, `apply_b`…), on the contrary
 result under construction). `dict(d)` makes a copy of `d`.
 
 A **polynomial** is also, internally, a dictionary `{exponents : coefficient}`:
-$3x^2y - \tfrac12$  ↔  `{(2,1): 3, (0,0): -1/2}`. The order of the variables of a model (hence the
+$`3x^2y - \tfrac12`$  ↔  `{(2,1): 3, (0,0): -1/2}`. The order of the variables of a model (hence the
 meaning of `e[0]`, `e[1]`… in a tuple of exponents `e`) is given in
 [Architecture](Architecture.md), "Variables of the polynomials".
 
@@ -144,7 +144,7 @@ amounts to calling the function `normalize` of the class with the object `M` as 
 
 In the definition of a class, the special function `__init__` is called when the
 object is created, and `self` denotes the object itself. An object can keep results in memory in its
-attributes (a **cache**): `KahlerExpansion` thus keeps the $J_r$ already computed in `self._J`.
+attributes (a **cache**): `KahlerExpansion` thus keeps the $`J_r`$ already computed in `self._J`.
 `help(KahlerExpansion)` displays the documentation (*docstring*) of the class.
 
 **Convention.** A name that starts with an underscore (`_internal`, `_centre`) denotes an
@@ -166,8 +166,8 @@ eps = M.par["eps"]
 O2 = (eps / 2) * (b(0) * z(0) + zb(0) * bp(0))   # ε/2 (b z + z̄ b⁺)
 ```
 
-Here `b(0) * z(0)` is not a multiplication of numbers but the **composition** $b_1 \circ z_1$ (we
-apply $z_1$ first, then $b_1$). The methods `__radd__`, `__rmul__` handle the case where the number is
+Here `b(0) * z(0)` is not a multiplication of numbers but the **composition** $`b_1 \circ z_1`$ (we
+apply $`z_1`$ first, then $`b_1`$). The methods `__radd__`, `__rmul__` handle the case where the number is
 on the left (`3 * O`), `__neg__` the sign `-O`. The method `__repr__` sets what `print(O)` displays.
 `@staticmethod` (written before a method; a line starting with `@` is called a *decorator*)
 marks a function stored in the class but which does not use `self`. A line such as
@@ -249,7 +249,7 @@ number) and `__all__`, the list of the names that `from kernelcalculus import *`
 element. It appears in `developpement.py`: the internal function `_preparer` returns a list of matrices, here with
 a single element, which is retrieved in this way.
 
-**Slices (sub-tuples).** `e[a:b]` is the tuple of the elements with indices $a$ to $b-1$; `e[a:]` goes
+**Slices (sub-tuples).** `e[a:b]` is the tuple of the elements with indices $`a`$ to $`b-1`$; `e[a:]` goes
 to the end, `e[:b]` starts from the beginning. The program uses this constantly to cut a tuple
 of exponents (see "Variables of the polynomials" in [Architecture](Architecture.md)):
 

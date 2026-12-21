@@ -6,8 +6,8 @@ This file is for AI coding agents (and humans) working on this repository. `CLAU
 
 `kernelcalculus` computes, **exactly**, the coefficients of the asymptotic expansions of the Bergman kernel and of
 Berezin–Toeplitz operators on a Kähler manifold, by the method of Ma–Marinescu (book of 2007, §4.1.7 and §7.1–7.2).
-Input: the Taylor expansion of a Kähler potential at a point (and optionally a bundle metric, symbols $f,g$).
-Output: polynomials with rational coefficients in $\pi^{\pm1}$ and symbolic parameters. The mathematics is in
+Input: the Taylor expansion of a Kähler potential at a point (and optionally a bundle metric, symbols $`f,g`$).
+Output: polynomials with rational coefficients in $`\pi^{\pm1}`$ and symbolic parameters. The mathematics is in
 `docs/Mathematics.md`; the code structure in `docs/Architecture.md`.
 
 ## Layout
@@ -34,8 +34,8 @@ Run the test files that cover what you changed before saying a change works; run
 
 ## Rules
 
-1. **Exact arithmetic only.** No floats in the computation code: rationals, FLINT polynomials, symbolic $\pi$
-   (internally $s=\pi^{-1/2}$, see `docs/Architecture.md`). Floats appear only in numerical tests.
+1. **Exact arithmetic only.** No floats in the computation code: rationals, FLINT polynomials, symbolic $`\pi`$
+   (internally $`s=\pi^{-1/2}`$, see `docs/Architecture.md`). Floats appear only in numerical tests.
 2. **Names.** Internal names are French. Every new public function or class gets an English alias in `english.py`
    (and in `sagemath.py` for the Sage interface), and a check in `tests/tests_english_api.py`. New comments and
    docstrings may be written in English.

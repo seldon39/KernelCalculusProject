@@ -86,7 +86,7 @@ Each check prints `True`; the last line must be "All checks passed."
 Write the following lines in a file, for example `first.py`, and run it with
 `python first.py` (environment activated), or type them one by one after starting `python` (the
 Python console, which you leave with `exit()`). Explanations: `M` is the *model* (it contains the
-variables $z$, $\bar z$ and $\pi$, see [Glossary](Glossary.md)); `psi` is $\psi=\varphi-\pi|z|^2$; `X` gathers the
+variables $`z`$, $`\bar z`$ and $`\pi`$, see [Glossary](Glossary.md)); `psi` is $`\psi=\varphi-\pi|z|^2`$; `X` gathers the
 computation and keeps the intermediate results in memory.
 
 ```python
