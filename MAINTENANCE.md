@@ -32,6 +32,21 @@ Routine tasks for the maintainer. Coding rules are in [AGENTS.md](AGENTS.md); ho
    EOF
    ```
 
+5. Check that no formula uses the unprotected `$…$` syntax (prints nothing when all is well; see the formula rule
+   in `AGENTS.md`):
+   ```bash
+   python3 - <<'EOF'
+   import re, pathlib
+   for p in [*pathlib.Path(".").glob("*.md"), *pathlib.Path("docs").glob("*.md"), pathlib.Path("references/README.md")]:
+       t = re.sub(r"^ *```.*?^ *```", "", p.read_text(), flags=re.S | re.M)   # fenced blocks
+       t = re.sub(r"\$`.*?`\$", "", t)                                       # protected math
+       t = re.sub(r"(`+).*?\1", "", t)                                        # code spans
+       for n, line in enumerate(t.split("\n"), 1):
+           if "$" in line or "\\operatorname" in line:
+               print(p, n, line.strip()[:100])
+   EOF
+   ```
+
 ## Releasing a version
 
 1. Choose the number (`0.x.y`: `x` for new features or changed results, `y` for fixes).

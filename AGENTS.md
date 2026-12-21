@@ -47,6 +47,11 @@ Run the test files that cover what you changed before saying a change works; run
 5. **Documentation follows the code.** A change of behaviour or of a public name updates, in the same commit, the
    page of `docs/` that describes it and, if user-visible, `README.md`. One fact lives in one place; other pages
    link to it. Internal links between pages are relative and end in `.md` (`[Toeplitz](Toeplitz.md)`).
+   **Formulas** use GitHub's protected syntax, which Markdown leaves untouched: inline math as ``$`b_k\,p^{n-k}`$``,
+   display math in a fenced code block whose language is `math`. Plain dollar signs (single or double) break on
+   GitHub: `\,` becomes a comma, `*` and `_` are read as emphasis. GitHub refuses `\operatorname`: write
+   `\mathop{\mathrm{End}}`. Inside a table, write `\vert`, `\Vert` instead of `|`, `\|`. Inside a list item, use
+   inline math (a `math` block there is not rendered).
 6. **Mathematical claims are sourced or computed.** Cite the equation numbers of Ma–Marinescu (or the paper used);
    a formula that is new is marked as such, with its proof or its status ("sketched", "checked numerically").
 7. **Experimental code stays separate.** `dimension_n.py` and `evaluation.py` are not imported by `__init__.py`.
