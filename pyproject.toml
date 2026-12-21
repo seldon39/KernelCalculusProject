@@ -1,0 +1,46 @@
+# Description of the package for pip  (installation:  pip install -e .   from this folder)
+#
+# TOML format: sections [name] containing lines  key = value; "#" starts a
+# comment.  pip reads this file to know how to install the package and what must be
+# installed along with it.
+#
+# "-e" (editable): pip does not install a copy of the files, it only tells
+# Python where to find the kernelcalculus/ folder.  A change in the code is therefore taken
+# into account immediately, without reinstalling.
+
+# [build-system]: the tool that builds the package (here setuptools); nothing to change.
+[build-system]
+requires = ["setuptools>=77"]   # 77: SPDX license expression
+build-backend = "setuptools.build_meta"
+
+# [project]: name, version, description, required Python version, dependencies
+# (packages installed automatically by pip).
+[project]
+name = "kernelcalculus"
+version = "0.2.0"
+description = "Exact symbolic computation of the coefficients of Bergman and Toeplitz kernels (Ma–Marinescu method)"
+readme = "README.md"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Razvan Apredoaei" }]
+requires-python = ">=3.10"            # python-flint has no precompiled build for 3.9
+dependencies = [
+    "python-flint>=0.7",      # the only dependency needed for the computations
+]
+
+# [project.optional-dependencies]: optional groups, installed only if they are
+# requested in square brackets (the quotes prevent the terminal from interpreting the brackets).
+[project.optional-dependencies]
+# pip install -e ".[tests]"  : display of the results (SymPy), numerical tests
+tests = ["sympy", "numpy", "mpmath"]
+# pip install -e ".[tout]"   : everything ("tout" is French for "all")
+tout = ["sympy", "numpy", "mpmath"]
+
+# [tool.setuptools]: the only code folder to install is kernelcalculus/
+# (tests/, exemples/ and docs/ stay in the repository).
+[tool.setuptools]
+packages = ["kernelcalculus"]
+
+[project.urls]
+Repository = "https://github.com/seldon39/KernelCalculusProject"
+Documentation = "https://github.com/seldon39/KernelCalculusProject/tree/main/docs"

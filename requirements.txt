@@ -1,0 +1,2 @@
+# Same as  pip install -e ".[tout]" : the package and all optional dependencies ("tout" = "all")
+-e .[tout]

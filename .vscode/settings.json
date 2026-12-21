@@ -1,0 +1,5 @@
+{
+    // SageMath notebooks: show the LaTeX version of the outputs (rendered by KaTeX) rather than the
+    // HTML version, which needs MathJax and appears as raw text in VS Code.
+    "notebook.displayOrder": ["text/latex", "image/png", "text/html", "text/plain"]
+}

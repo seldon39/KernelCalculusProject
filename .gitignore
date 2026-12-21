@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+# Python files produced by  sage file.sage
+*.sage.py
+# Jupyter autosaves
+.ipynb_checkpoints/
+# macOS Finder
+.DS_Store
+# Articles by other authors (copyrighted, local only); references/README.md is tracked
+references/*.pdf

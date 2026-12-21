@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "kernelcalculus: exact computation of Bergman and Berezin–Toeplitz kernel coefficients by the kernel calculus of Ma–Marinescu"
+type: software
+authors:
+  - family-names: Apredoaei
+    given-names: Razvan
+    affiliation: "Universität zu Köln, Mathematisches Institut"
+version: 0.2.0
+date-released: "2026-12-21"
+license: GPL-3.0-or-later
+repository-code: "https://github.com/seldon39/KernelCalculusProject"
+keywords:
+  - Bergman kernel
+  - Berezin–Toeplitz quantization
+  - Kähler manifolds
+  - computer algebra
+  - SageMath
+references:
+  - type: book
+    title: "Holomorphic Morse inequalities and Bergman kernels"
+    authors:
+      - family-names: Ma
+        given-names: Xiaonan
+      - family-names: Marinescu
+        given-names: George
+    collection-title: "Progress in Mathematics"
+    volume: 254
+    publisher:
+      name: Birkhäuser
+    year: 2007
